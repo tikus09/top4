@@ -32,23 +32,23 @@
 	}
 </script>
 
-<form onsubmit={handleSubmit}>
-	<label>
+<form class="stack" onsubmit={handleSubmit}>
+	<label class="field field-label">
 		Email
-		<input type="email" bind:value={email} required autocomplete="email" />
+		<input class="input" type="email" bind:value={email} required autocomplete="email" />
 	</label>
 
-	<label>
+	<label class="field field-label">
 		Password
 		<!-- autocomplete="current-password" lets password managers fill it in -->
-		<input type="password" bind:value={password} required autocomplete="current-password" />
+		<input class="input" type="password" bind:value={password} required autocomplete="current-password" />
 	</label>
 
 	{#if errorMessage}
 		<p class="error" role="alert">{errorMessage}</p>
 	{/if}
 
-	<button type="submit" disabled={submitting}>
+	<button type="submit" class="btn btn-primary btn-block" disabled={submitting}>
 		{submitting ? 'Logging in…' : 'Log in'}
 	</button>
 </form>

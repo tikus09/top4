@@ -1,0 +1,370 @@
+/*
+ * Shared building blocks: buttons, form fields, set cards.
+ *
+ * These are global classes (like .btn), so both Astro pages and Svelte
+ * components can use them. The Astro components in src/components/ui/
+ * write this markup for you; Svelte components can use the classes directly.
+ * See them all on /styleguide.
+ */
+
+/* ======================================================================
+   Studs
+   A row of half-dome bumps along the top of an element, like a brick.
+   Put class="studs" on an element with position: relative.
+   The colour comes from --stud-color.
+   ====================================================================== */
+.studs::before {
+	content: '';
+	position: absolute;
+	left: var(--space-3);
+	right: var(--space-3);
+	bottom: 100%; /* sits right on top of the element */
+	height: var(--stud-height);
+	/* One half-circle per tile, repeated sideways. */
+	background: radial-gradient(
+			circle at 50% 100%,
+			var(--stud-color) var(--stud-height),
+			transparent calc(var(--stud-height) + 0.5px)
+		)
+		0 0 / var(--stud-gap) var(--stud-height) repeat-x;
+	pointer-events: none;
+}
+
+/* Gives the children of this element the four brick colours in turn:
+   red, blue, amber, green, red, ... Used by card grids and the Top 4 row. */
+.brick-cycle > :nth-child(4n + 1) {
+	--card-color: var(--brick-red);
+}
+.brick-cycle > :nth-child(4n + 2) {
+	--card-color: var(--brick-blue);
+}
+.brick-cycle > :nth-child(4n + 3) {
+	--card-color: var(--brick-amber);
+}
+.brick-cycle > :nth-child(4n + 4) {
+	--card-color: var(--brick-green);
+}
+
+/* ======================================================================
+   Buttons
+   <button class="btn btn-primary">  or  <a class="btn btn-secondary" href="...">
+   ====================================================================== */
+.btn {
+	--btn-bg: var(--color-surface-raised);
+	--btn-fg: var(--color-text);
+	--btn-border: var(--color-line-strong);
+
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	min-height: var(--tap-target);
+	padding: var(--space-2) var(--space-4);
+	border: 2px solid var(--btn-border);
+	border-radius: var(--radius-md);
+	background: var(--btn-bg);
+	color: var(--btn-fg);
+	font-weight: var(--weight-semibold);
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	transition: transform var(--duration-fast) ease-out;
+}
+.btn:hover {
+	--btn-bg: color-mix(in srgb, var(--color-surface-raised), white 8%);
+}
+/* Pressing a button pushes it down a little, like clicking bricks together. */
+.btn:active {
+	transform: translateY(1px);
+}
+
+/* Main action on a page. Brick red, with studs on top. */
+.btn-primary {
+	--btn-bg: var(--color-primary);
+	--btn-fg: var(--color-ink);
+	--btn-border: var(--color-primary);
+	--stud-color: var(--btn-bg);
+}
+.btn-primary:hover {
+	--btn-bg: color-mix(in srgb, var(--color-primary), white 15%);
+	--btn-border: var(--btn-bg);
+}
+/* The studs (same rule as .studs, so the HTML only needs btn-primary). */
+.btn-primary::before {
+	content: '';
+	position: absolute;
+	left: var(--space-3);
+	right: var(--space-3);
+	bottom: calc(100% + 2px); /* +2px: above the border */
+	height: var(--stud-height);
+	background: radial-gradient(
+			circle at 50% 100%,
+			var(--stud-color) var(--stud-height),
+			transparent calc(var(--stud-height) + 0.5px)
+		)
+		0 0 / var(--stud-gap) var(--stud-height) repeat-x;
+	pointer-events: none;
+}
+
+/* Second choice next to a primary button. */
+.btn-secondary {
+	/* The defaults from .btn already look like this. */
+}
+
+/* Quiet button, for example "Cancel" or "Log out" in the header. */
+.btn-ghost {
+	--btn-bg: transparent;
+	--btn-border: transparent;
+}
+.btn-ghost:hover {
+	--btn-bg: var(--color-surface-raised);
+}
+
+/* Full width, for forms on phones. */
+.btn-block {
+	width: 100%;
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+	opacity: 0.6;
+	cursor: not-allowed;
+	transform: none;
+}
+/* While something is loading (for example "Logging in…"). */
+.btn[aria-busy='true'] {
+	cursor: progress;
+}
+
+/* ======================================================================
+   Form fields
+   <div class="field">
+     <label class="field-label" for="x">Label</label>
+     <input class="input" id="x">
+     <p class="field-hint">...</p>  <p class="field-error">...</p>
+   </div>
+   ====================================================================== */
+.field {
+	display: grid;
+	gap: var(--space-1);
+}
+
+.field-label {
+	font-weight: var(--weight-semibold);
+}
+
+.field-hint {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.field-error {
+	margin: 0;
+	color: var(--color-danger);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+}
+
+.input {
+	width: 100%;
+	min-height: var(--tap-target);
+	padding: var(--space-2) var(--space-3);
+	border: 2px solid var(--color-line-strong);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	color: var(--color-text);
+}
+.input::placeholder {
+	color: var(--color-text-muted);
+	opacity: 1;
+}
+.input:hover {
+	border-color: var(--color-text-muted);
+}
+.input:focus-visible {
+	border-color: var(--color-focus);
+}
+/* aria-invalid="true" is set when the field has an error message. */
+.input[aria-invalid='true'] {
+	border-color: var(--color-danger);
+}
+
+/* Drop-down lists: hide the browser's own arrow and draw our own,
+   so it looks the same in every browser. */
+select.input {
+	appearance: none;
+	padding-right: var(--space-7);
+	background-image:
+		linear-gradient(45deg, transparent 50%, var(--color-text) 50%),
+		linear-gradient(135deg, var(--color-text) 50%, transparent 50%);
+	background-position:
+		right 1.25rem center,
+		right 0.9rem center;
+	background-size: 0.4rem 0.4rem;
+	background-repeat: no-repeat;
+}
+
+/* ======================================================================
+   Set cards (poster-style)
+   The coloured top edge and studs use --card-color. Inside .brick-cycle
+   it is set automatically; otherwise set it with style="--card-color: ...".
+   ====================================================================== */
+.set-card {
+	--stud-color: var(--card-color, var(--brick-red));
+
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	/* Leave room for the studs that stick out above the card. */
+	margin-top: var(--stud-height);
+	border-top: var(--brick-top) solid var(--stud-color);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+}
+/* The studs sit on top of the coloured top edge. */
+.set-card::before {
+	bottom: calc(100% + var(--brick-top));
+}
+
+/* Whole card is clickable: the link in the title stretches over the card. */
+.set-card-link {
+	color: inherit;
+	text-decoration: none;
+}
+.set-card-link::after {
+	content: '';
+	position: absolute;
+	inset: calc(-1 * var(--brick-top)) 0 0 0;
+	border-radius: var(--radius-md);
+}
+.set-card-link:focus-visible {
+	outline: none;
+}
+/* Show the focus ring around the whole card instead of just the title. */
+.set-card:has(.set-card-link:focus-visible) {
+	outline: 3px solid var(--color-focus);
+	outline-offset: 3px;
+}
+.set-card:has(.set-card-link):hover {
+	background: var(--color-surface-raised);
+}
+
+/* Photo area. Set photos have white backgrounds, so they sit on "paper". */
+.set-card-image {
+	aspect-ratio: 4 / 3;
+	display: grid;
+	place-items: center;
+	padding: var(--space-2);
+	background: var(--color-paper);
+}
+.set-card-image img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain; /* show the whole photo, never crop it */
+}
+/* No photo: a plate of studs with the set number on it. */
+.set-card-image-empty {
+	background:
+		radial-gradient(circle, #d9cdbf 4px, transparent 4.5px) 0 0 / 16px 16px,
+		var(--color-paper);
+	color: #5c4f47; /* 6.7 on paper */
+	font-family: var(--font-mono);
+	font-weight: var(--weight-semibold);
+}
+.set-card-image-empty span {
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--radius-sm);
+	background: var(--color-paper);
+}
+
+.set-card-body {
+	display: grid;
+	gap: var(--space-1);
+	padding: var(--space-3);
+}
+
+.set-card-title {
+	margin: 0;
+	font-size: var(--text-base);
+	font-weight: var(--weight-semibold);
+	line-height: var(--leading-tight);
+	/* Long names stop after two lines with "…". */
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+
+.set-card-meta {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+/* Position number in a Top 4 row. */
+.set-card-rank {
+	position: absolute;
+	top: var(--space-2);
+	left: var(--space-2);
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: var(--radius-round);
+	background: var(--stud-color);
+	color: var(--color-ink);
+	font-weight: var(--weight-heavy);
+	font-size: var(--text-sm);
+}
+
+/* An empty Top 4 slot: dashed outline, no studs. */
+.set-card-empty {
+	justify-content: center;
+	align-items: center;
+	aspect-ratio: 3 / 4;
+	margin-top: 0;
+	padding: var(--space-4);
+	border: 2px dashed var(--color-line-strong);
+	background: transparent;
+	box-shadow: none;
+	color: var(--color-text-muted);
+	text-align: center;
+}
+.set-card-empty::before {
+	content: none;
+}
+
+/* ======================================================================
+   Card layouts
+   ====================================================================== */
+
+/* As many cards per row as fit, each at least 9.5rem wide. */
+.card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+	/* Extra space between rows for the studs. */
+	gap: calc(var(--space-5) + var(--brick-top)) var(--space-4);
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* The Top 4: two per row on phones, all four in a row on wider screens. */
+.top4-row {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: calc(var(--space-5) + var(--brick-top)) var(--space-4);
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+@media (min-width: 40rem) {
+	.top4-row {
+		grid-template-columns: repeat(4, 1fr);
+	}
+}

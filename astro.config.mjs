@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 
 import svelte from '@astrojs/svelte';
 
@@ -8,6 +8,23 @@ import cloudflare from '@astrojs/cloudflare';
 // https://astro.build/config
 export default defineConfig({
   integrations: [svelte()],
+
+  // Fonts. Astro downloads the font files when the site is built and serves
+  // them from our own site, so visitors never contact Google (faster, more private).
+  // Use the font in CSS with var(--font-rubik); see src/styles/tokens.css.
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: 'Rubik',
+      cssVariable: '--font-rubik',
+      // Rubik is a "variable font": one file holds every weight from 400 to 800.
+      weights: ['400 800'],
+      styles: ['normal'],
+      // Only the Latin characters, which keeps the file small.
+      subsets: ['latin'],
+      fallbacks: ['system-ui', 'sans-serif'],
+    },
+  ],
 
   // Build every page on the server, per request (instead of once at build time),
   // so pages can show who is logged in. A page can opt back in to being built

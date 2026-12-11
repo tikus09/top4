@@ -1,0 +1,39 @@
+---
+// A labelled drop-down list.
+//
+//   <SelectField label="Theme" name="theme" options={[
+//     { value: '', label: 'All themes' },
+//     { value: '158', label: 'Star Wars' },
+//   ]} value="158" />
+import type { HTMLAttributes } from 'astro/types';
+
+type Option = { value: string; label: string };
+
+type Props = {
+	label: string;
+	name: string;
+	options: Option[];
+	/** The value of the option that starts selected. */
+	value?: string;
+	hint?: string;
+	id?: string;
+} & Omit<HTMLAttributes<'select'>, 'value'>;
+
+const { label, name, options, value, hint, id = `field-${name}`, ...rest } = Astro.props;
+
+const hintId = hint ? `${id}-hint` : undefined;
+---
+
+<div class="field">
+	<label class="field-label" for={id}>{label}</label>
+	<select class="input" id={id} name={name} aria-describedby={hintId} {...rest}>
+		{
+			options.map((option) => (
+				<option value={option.value} selected={option.value === value}>
+					{option.label}
+				</option>
+			))
+		}
+	</select>
+	{hint && <p class="field-hint" id={hintId}>{hint}</p>}
+</div>

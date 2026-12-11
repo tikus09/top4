@@ -14,6 +14,6 @@
 	}
 </script>
 
-<button type="button" onclick={logOut} disabled={loggingOut}>
+<button type="button" class="btn btn-ghost" onclick={logOut} disabled={loggingOut}>
 	{loggingOut ? 'Logging out…' : 'Log out'}
 </button>

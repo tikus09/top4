@@ -1,0 +1,69 @@
+---
+// Poster-style card for one LEGO set.
+//
+//   <SetCard setNum="21310-1" name="Old Fishing Store" year={2017}
+//            imgUrl="https://cdn.rebrickable.com/media/sets/21310-1.jpg" href="/sets/21310-1" />
+//
+// Put cards inside <ul class="card-grid brick-cycle"> or <ol class="top4-row brick-cycle">
+// so each one gets its own brick colour. The card renders as an <li>.
+import { formatSetNumber, setImageSources } from '../../lib/sets';
+
+interface Props {
+	setNum: string;
+	name: string;
+	year: number;
+	/** Photo URL. Some sets have none; the card then shows a plate of studs. */
+	imgUrl?: string | null;
+	/** Page to open when the card is clicked. Without it, the card is not a link. */
+	href?: string;
+	/** Position in a Top 4 (1–4). Shows a small number badge. */
+	rank?: number;
+	/** Load the photo straight away. Use it for cards near the top of the page. */
+	eager?: boolean;
+	/** Heading level of the set name, to fit the page's heading outline. */
+	headingLevel?: 2 | 3 | 4;
+}
+
+const { setNum, name, year, imgUrl, href, rank, eager = false, headingLevel = 3 } = Astro.props;
+
+const number = formatSetNumber(setNum);
+const image = imgUrl ? setImageSources(imgUrl) : null;
+const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
+---
+
+<li class="set-card studs">
+	{rank !== undefined && <span class="set-card-rank" aria-hidden="true">{rank}</span>}
+
+	{
+		image ? (
+			<div class="set-card-image">
+				{/* alt="" because the set name is written right below the photo,
+				    so screen readers don't need to hear it twice.
+				    sizes = how wide the photo is shown: about 14rem at most. */}
+				<img
+					src={image.src}
+					srcset={image.srcset}
+					sizes="(min-width: 40rem) 14rem, 50vw"
+					alt=""
+					loading={eager ? 'eager' : 'lazy'}
+					decoding="async"
+				/>
+			</div>
+		) : (
+			<div class="set-card-image set-card-image-empty" aria-hidden="true">
+				<span>{number}</span>
+			</div>
+		)
+	}
+
+	<div class="set-card-body">
+		<Heading class="set-card-title">
+			{rank !== undefined && <span class="visually-hidden">Number {rank}: </span>}
+			{href ? <a class="set-card-link" href={href}>{name}</a> : name}
+		</Heading>
+		<p class="set-card-meta">
+			<span class="visually-hidden">Set number</span>
+			{number} · {year}
+		</p>
+	</div>
+</li>

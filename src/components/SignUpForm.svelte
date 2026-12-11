@@ -35,21 +35,22 @@
 	}
 </script>
 
-<form onsubmit={handleSubmit}>
-	<label>
+<form class="stack" onsubmit={handleSubmit}>
+	<label class="field field-label">
 		Display name
-		<input type="text" bind:value={name} required maxlength="50" autocomplete="nickname" />
+		<input class="input" type="text" bind:value={name} required maxlength="50" autocomplete="nickname" />
 	</label>
 
-	<label>
+	<label class="field field-label">
 		Email
-		<input type="email" bind:value={email} required autocomplete="email" />
+		<input class="input" type="email" bind:value={email} required autocomplete="email" />
 	</label>
 
-	<label>
+	<label class="field field-label">
 		Password
 		<!-- autocomplete="new-password" lets password managers suggest a strong one -->
 		<input
+			class="input"
 			type="password"
 			bind:value={password}
 			required
@@ -65,7 +66,7 @@
 		<p class="error" role="alert">{errorMessage}</p>
 	{/if}
 
-	<button type="submit" disabled={submitting}>
+	<button type="submit" class="btn btn-primary btn-block" disabled={submitting}>
 		{submitting ? 'Creating account…' : 'Create account'}
 	</button>
 </form>

@@ -1,13 +1,24 @@
 ---
 // Shared page skeleton: every page wraps its content in <Base title="...">.
 // Whatever the page puts inside <Base> ... </Base> appears where <slot /> is.
+import { Font } from 'astro:assets';
 import LogOutButton from '../components/LogOutButton.svelte';
+
+// The design system, in this order: tokens (named values) first,
+// then base element styles, then the shared building blocks.
+import '../styles/tokens.css';
+import '../styles/global.css';
+import '../styles/components.css';
 
 interface Props {
 	title: string;
+	/** "narrow" for forms (the default), "wide" for card grids and the style guide. */
+	width?: 'narrow' | 'wide';
+	/** Ask search engines not to list this page. */
+	noindex?: boolean;
 }
 
-const { title } = Astro.props;
+const { title, width = 'narrow', noindex = false } = Astro.props;
 const siteName = 'Top 4';
 
 // Filled in by src/middleware.ts: the logged-in user, or null.
@@ -17,14 +28,24 @@ const { user } = Astro.locals;
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		{/* Colour of the browser bar on phones */}
+		<meta name="theme-color" content="#1a1614" />
+		{noindex && <meta name="robots" content="noindex" />}
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
+		{
+			/* Adds the Rubik font and creates var(--font-rubik). preload = start
+			   downloading it early, so text doesn't change font after showing.
+			   Comments written like this one are removed from the page;
+			   HTML comments would be sent to every visitor. */
+		}
+		<Font cssVariable="--font-rubik" preload />
 		<title>{title === siteName ? siteName : `${title} · ${siteName}`}</title>
 	</head>
 	<body>
-		<header>
+		<header class="site-header">
 			<a href="/" class="site-name">{siteName}</a>
 			<nav>
 				{
@@ -42,78 +63,41 @@ const { user } = Astro.locals;
 				}
 			</nav>
 		</header>
-		<main>
+		<main class:list={['site-main', `site-main-${width}`]}>
 			<slot />
 		</main>
 	</body>
 </html>
 
-<style is:global>
-	/* is:global = these styles apply to the whole page, including Svelte components. */
-	:root {
-		font-family: system-ui, sans-serif;
-		line-height: 1.5;
-		color-scheme: light dark;
-	}
-	body {
-		margin: 0;
-	}
-	header {
+<style>
+	/* Simple header for now. Step 2 (layout shell) gives it the full design. */
+	.site-header {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 1rem;
-		border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+		gap: var(--space-4);
+		padding: var(--space-3) var(--space-4);
+		border-bottom: 1px solid var(--color-line);
 	}
-	header nav {
+	.site-header nav {
 		display: flex;
 		align-items: center;
-		gap: 1rem;
+		gap: var(--space-4);
 	}
 	.site-name {
-		font-weight: 700;
+		font-weight: var(--weight-heavy);
+		font-size: var(--text-lg);
 		text-decoration: none;
-		color: inherit;
+		color: var(--color-text);
 	}
-	main {
-		max-width: 28rem;
-		margin: 2rem auto;
-		padding: 0 1rem;
+	.site-main {
+		margin: var(--space-6) auto var(--space-8);
+		padding: 0 var(--space-4);
 	}
-	/* Shared form styles for the sign-up and log-in forms */
-	form {
-		display: grid;
-		gap: 1rem;
+	.site-main-narrow {
+		max-width: var(--width-narrow);
 	}
-	label {
-		display: grid;
-		gap: 0.25rem;
-		font-weight: 600;
-	}
-	input {
-		font: inherit;
-		padding: 0.5rem;
-		border-radius: 0.375rem;
-		border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
-	}
-	button {
-		font: inherit;
-		padding: 0.5rem 1rem;
-		border-radius: 0.375rem;
-		cursor: pointer;
-	}
-	button:disabled {
-		cursor: progress;
-		opacity: 0.6;
-	}
-	.error {
-		/* light-dark(): first color in light mode, second in dark mode */
-		color: light-dark(#c62828, #ff8a80);
-		margin: 0;
-	}
-	.hint {
-		font-size: 0.875rem;
-		font-weight: 400;
-		opacity: 0.75;
+	.site-main-wide {
+		max-width: var(--width-page);
 	}
 </style>

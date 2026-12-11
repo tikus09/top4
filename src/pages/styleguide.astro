@@ -1,0 +1,333 @@
+---
+// /styleguide: every design piece on one page, to check how they look
+// and to copy examples from. Not linked from the menu, and hidden from
+// search engines (noindex).
+import Base from '../layouts/Base.astro';
+import Button from '../components/ui/Button.astro';
+import TextField from '../components/ui/TextField.astro';
+import SelectField from '../components/ui/SelectField.astro';
+import SetCard from '../components/ui/SetCard.astro';
+
+// Colour tokens to show. "ratio" = contrast against the page background.
+const colourGroups = [
+	{
+		title: 'Surfaces',
+		colours: [
+			{ token: '--color-bg', hex: '#1a1614', use: 'Page background' },
+			{ token: '--color-surface', hex: '#26201d', use: 'Cards, panels, inputs' },
+			{ token: '--color-surface-raised', hex: '#322a26', use: 'Hover, secondary buttons' },
+			{ token: '--color-paper', hex: '#f3ebe1', use: 'Behind set photos' },
+		],
+	},
+	{
+		title: 'Text and lines',
+		colours: [
+			{ token: '--color-text', hex: '#fbf5ee', use: 'Body text', ratio: '16.6' },
+			{ token: '--color-text-muted', hex: '#b9aca0', use: 'Secondary text', ratio: '8.1' },
+			{ token: '--color-line-strong', hex: '#8a7b70', use: 'Form field borders', ratio: '4.4' },
+			{ token: '--color-line', hex: '#4a3f39', use: 'Decorative dividers only' },
+		],
+	},
+	{
+		title: 'Bricks',
+		colours: [
+			{ token: '--brick-red', hex: '#ff5a4f', use: 'Primary buttons, errors', ratio: '5.8' },
+			{ token: '--brick-blue', hex: '#3fb8ff', use: 'Keyboard focus ring', ratio: '8.1' },
+			{ token: '--brick-amber', hex: '#ffb547', use: 'Links', ratio: '10.2' },
+			{ token: '--brick-green', hex: '#5fd068', use: 'Success', ratio: '9.2' },
+		],
+	},
+];
+
+const textSizes = ['--text-3xl', '--text-2xl', '--text-xl', '--text-lg', '--text-base', '--text-sm'];
+const spaces = [1, 2, 3, 4, 5, 6, 7, 8];
+
+// Sample sets. Photos load from Rebrickable's image server.
+const photo = (setNum: string) => `https://cdn.rebrickable.com/media/sets/${setNum}.jpg`;
+const sampleSets = [
+	{ setNum: '21310-1', name: 'Old Fishing Store', year: 2017 },
+	{ setNum: '6080-1', name: "King's Castle", year: 1984 },
+	{ setNum: '10283-1', name: 'NASA Space Shuttle Discovery', year: 2021 },
+	{ setNum: '21318-1', name: 'Tree House', year: 2019 },
+];
+
+const themeOptions = [
+	{ value: '', label: 'All themes' },
+	{ value: 'castle', label: 'Castle' },
+	{ value: 'city', label: 'City' },
+	{ value: 'ideas', label: 'Ideas' },
+];
+---
+
+<Base title="Style guide" width="wide" noindex>
+	<h1>Style guide</h1>
+	<p class="muted intro">
+		Every design piece in one place. The values come from <code>src/styles/tokens.css</code>; the
+		pieces from <code>src/styles/components.css</code> and <code>src/components/ui/</code>.
+	</p>
+
+	<nav aria-label="Sections" class="toc">
+		<a href="#colours">Colours</a>
+		<a href="#type">Type</a>
+		<a href="#spacing">Spacing</a>
+		<a href="#buttons">Buttons</a>
+		<a href="#forms">Form fields</a>
+		<a href="#cards">Set cards</a>
+	</nav>
+
+	<!-- ===================== Colours ===================== -->
+	<section id="colours" aria-labelledby="colours-heading">
+		<h2 id="colours-heading">Colours</h2>
+		<p class="muted">
+			Numbers are contrast ratios against the page background. Text needs at least 4.5, form field
+			borders at least 3.
+		</p>
+		{
+			colourGroups.map((group) => (
+				<>
+					<h3>{group.title}</h3>
+					<ul class="swatches">
+						{group.colours.map((c) => (
+							<li class="swatch">
+								<span class="swatch-chip" style={`background: var(${c.token})`} />
+								<code>{c.token}</code>
+								<span class="muted">
+									{c.hex}
+									{c.ratio && ` · ${c.ratio}:1`}
+								</span>
+								<span>{c.use}</span>
+							</li>
+						))}
+					</ul>
+				</>
+			))
+		}
+	</section>
+
+	<!-- ===================== Type ===================== -->
+	<section id="type" aria-labelledby="type-heading">
+		<h2 id="type-heading">Type</h2>
+		<p class="muted">
+			One font, Rubik, in three weights: regular (400), semibold (600) and heavy (800). The three
+			largest sizes grow with the screen width.
+		</p>
+		<ul class="type-scale">
+			{
+				textSizes.map((size) => (
+					<li>
+						<code>{size}</code>
+						<span style={`font-size: var(${size})`}>Build your Top 4</span>
+					</li>
+				))
+			}
+		</ul>
+		<div class="weights">
+			<p style="font-weight: var(--weight-regular)">Regular 400: body text and descriptions.</p>
+			<p style="font-weight: var(--weight-semibold)">Semibold 600: labels, buttons, set names.</p>
+			<p style="font-weight: var(--weight-heavy)">Heavy 800: headings.</p>
+		</div>
+		<p>
+			Body text looks like this, with <a href="#type">a link in amber</a> and some
+			<code>inline code</code>. Links stay underlined so they don't rely on colour alone.
+		</p>
+	</section>
+
+	<!-- ===================== Spacing ===================== -->
+	<section id="spacing" aria-labelledby="spacing-heading">
+		<h2 id="spacing-heading">Spacing</h2>
+		<p class="muted">Use these for padding, margins and gaps instead of typing sizes by hand.</p>
+		<ul class="spacing">
+			{
+				spaces.map((n) => (
+					<li>
+						<code>--space-{n}</code>
+						<span class="spacing-bar" style={`width: var(--space-${n})`} />
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<!-- ===================== Buttons ===================== -->
+	<section id="buttons" aria-labelledby="buttons-heading">
+		<h2 id="buttons-heading">Buttons</h2>
+		<p class="muted">
+			Primary for the main action on a page (only one per area), secondary next to it, ghost for
+			quiet actions. With <code>href</code> the same look becomes a link.
+		</p>
+		<div class="row">
+			<Button>Save Top 4</Button>
+			<Button variant="secondary">Cancel</Button>
+			<Button variant="ghost">Log out</Button>
+			<Button variant="secondary" href="#buttons">A link that looks like a button</Button>
+		</div>
+		<h3>Disabled</h3>
+		<div class="row">
+			<Button disabled>Saving…</Button>
+			<Button variant="secondary" disabled>Not available</Button>
+		</div>
+		<h3>Full width (forms on phones)</h3>
+		<div class="narrow">
+			<Button block>Create account</Button>
+		</div>
+	</section>
+
+	<!-- ===================== Forms ===================== -->
+	<section id="forms" aria-labelledby="forms-heading">
+		<h2 id="forms-heading">Form fields</h2>
+		<p class="muted">
+			Every field has a visible label. Hints and errors are linked to the field, so screen readers
+			read them out.
+		</p>
+		<form class="narrow stack" onsubmit="return false">
+			<TextField
+				label="Search sets"
+				name="sg-search"
+				type="search"
+				placeholder="Name or set number"
+			/>
+			<TextField
+				label="Username"
+				name="sg-username"
+				hint="3–20 characters: letters, numbers and _ only."
+				autocomplete="off"
+			/>
+			<TextField
+				label="Email"
+				name="sg-email"
+				type="email"
+				value="not-an-email"
+				error="Enter an email address like name@example.com."
+			/>
+			<SelectField label="Theme" name="sg-theme" options={themeOptions} value="castle" />
+		</form>
+	</section>
+
+	<!-- ===================== Cards ===================== -->
+	<section id="cards" aria-labelledby="cards-heading">
+		<h2 id="cards-heading">Set cards</h2>
+		<p class="muted">
+			Poster-style cards. Each one gets the next brick colour (red, blue, amber, green) from its
+			list. Click anywhere on a card to open it; with a keyboard, Tab moves between cards.
+		</p>
+
+		<h3>Top 4 row</h3>
+		<ol class="top4-row brick-cycle">
+			{
+				sampleSets.map((set, index) => (
+					<SetCard {...set} imgUrl={photo(set.setNum)} href="#cards" rank={index + 1} headingLevel={4} />
+				))
+			}
+		</ol>
+
+		<h3>Top 4 with empty slots</h3>
+		<ol class="top4-row brick-cycle">
+			<SetCard {...sampleSets[0]} imgUrl={photo(sampleSets[0].setNum)} rank={1} headingLevel={4} />
+			<SetCard {...sampleSets[1]} imgUrl={photo(sampleSets[1].setNum)} rank={2} headingLevel={4} />
+			<li class="set-card set-card-empty">Empty slot</li>
+			<li class="set-card set-card-empty">Empty slot</li>
+		</ol>
+
+		<h3>Search results grid</h3>
+		<ul class="card-grid brick-cycle">
+			{
+				sampleSets.map((set) => (
+					<SetCard {...set} imgUrl={photo(set.setNum)} href="#cards" headingLevel={4} />
+				))
+			}
+			<SetCard
+				setNum="9999-2"
+				name="A set without a photo, with a name long enough to wrap"
+				year={1999}
+				href="#cards"
+				headingLevel={4}
+			/>
+		</ul>
+	</section>
+</Base>
+
+<style>
+	.intro {
+		max-width: 40rem;
+	}
+	section {
+		padding-top: var(--space-7);
+	}
+	section > h3 {
+		margin-top: var(--space-6);
+		font-size: var(--text-lg);
+	}
+
+	.toc {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
+	}
+
+	/* Colours */
+	.swatches {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+		gap: var(--space-4);
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	.swatch {
+		display: grid;
+		gap: var(--space-1);
+		padding: var(--space-3);
+		border-radius: var(--radius-md);
+		background: var(--color-surface);
+		font-size: var(--text-sm);
+	}
+	.swatch-chip {
+		height: 3rem;
+		margin-bottom: var(--space-1);
+		border-radius: var(--radius-sm);
+		/* A light edge so dark chips are visible on the dark card. */
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+	}
+
+	/* Type */
+	.type-scale,
+	.spacing {
+		display: grid;
+		gap: var(--space-3);
+		padding: 0;
+		margin: 0 0 var(--space-5);
+		list-style: none;
+	}
+	.type-scale li,
+	.spacing li {
+		display: grid;
+		grid-template-columns: 8rem 1fr;
+		align-items: center;
+		gap: var(--space-4);
+	}
+	.type-scale span {
+		line-height: var(--leading-tight);
+	}
+	.weights p {
+		margin: 0 0 var(--space-2);
+	}
+
+	/* Spacing */
+	.spacing-bar {
+		height: 1rem;
+		border-radius: var(--radius-sm);
+		background: var(--brick-amber);
+	}
+
+	/* Buttons: a row that wraps on small screens. Extra row gap for the studs. */
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--space-5) var(--space-3);
+	}
+	.narrow {
+		max-width: var(--width-narrow);
+		padding-top: var(--space-2);
+	}
+</style>

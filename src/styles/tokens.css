@@ -1,0 +1,104 @@
+/*
+ * Design tokens: the named values the whole site uses.
+ * Change a value here and every page that uses it changes too.
+ *
+ * Use them in CSS with var(), for example:  color: var(--color-text);
+ * See every token in action on the /styleguide page.
+ *
+ * Direction "Toy Box": warm charcoal background, chunky brick colours, studs.
+ * The contrast ratio of each text colour is noted next to it.
+ * WCAG AA needs 4.5 for normal text and 3 for borders and big text.
+ */
+
+:root {
+	/* The site is dark-only. This tells the browser to draw scrollbars,
+	   date pickers etc. in their dark versions too. */
+	color-scheme: dark;
+
+	/* ---------- Colours: surfaces ---------- */
+	--color-bg: #1a1614; /* page background */
+	--color-surface: #26201d; /* cards, panels */
+	--color-surface-raised: #322a26; /* hover state, things on top of cards */
+	--color-paper: #f3ebe1; /* light backdrop behind set photos (most have white backgrounds) */
+
+	/* ---------- Colours: text ---------- */
+	--color-text: #fbf5ee; /* 16.6 on bg */
+	--color-text-muted: #b9aca0; /* 8.1 on bg, 6.3 on surface-raised */
+	--color-ink: #1a1614; /* dark text on bright brick colours (5.8 or more) */
+
+	/* ---------- Colours: lines ---------- */
+	--color-line: #4a3f39; /* decorative dividers only (too faint for form fields) */
+	--color-line-strong: #8a7b70; /* form field borders: 4.4 on bg, 3.4 on surface-raised */
+
+	/* ---------- Colours: bricks ---------- */
+	--brick-red: #ff5a4f;
+	--brick-blue: #3fb8ff;
+	--brick-amber: #ffb547;
+	--brick-green: #5fd068;
+
+	/* ---------- Colours: meaning ---------- */
+	--color-primary: var(--brick-red); /* main buttons */
+	--color-link: var(--brick-amber); /* 10.2 on bg */
+	--color-focus: var(--brick-blue); /* keyboard focus ring: 8.1 on bg */
+	--color-danger: var(--brick-red); /* error text: 5.8 on bg */
+	--color-success: var(--brick-green);
+
+	/* ---------- Fonts ---------- */
+	/* --font-rubik is created by Astro's font loader (see astro.config.mjs).
+	   The fallbacks are used while Rubik loads, or if it fails. */
+	--font-body: var(--font-rubik), system-ui, sans-serif;
+	--font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+	--weight-regular: 400;
+	--weight-semibold: 600;
+	--weight-heavy: 800;
+
+	/* Font sizes. clamp(smallest, preferred, largest): headings grow with the
+	   screen width, but never go below or above those limits. */
+	--text-sm: 0.875rem; /* 14px */
+	--text-base: 1rem; /* 16px */
+	--text-lg: 1.125rem; /* 18px */
+	--text-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+	--text-2xl: clamp(1.5rem, 1.25rem + 1.2vw, 2rem);
+	--text-3xl: clamp(2rem, 1.5rem + 2.2vw, 3rem);
+
+	--leading-tight: 1.15; /* headings */
+	--leading-normal: 1.55; /* body text */
+
+	/* ---------- Spacing (a 4px-based scale) ---------- */
+	--space-1: 0.25rem; /* 4px */
+	--space-2: 0.5rem; /* 8px */
+	--space-3: 0.75rem; /* 12px */
+	--space-4: 1rem; /* 16px */
+	--space-5: 1.5rem; /* 24px */
+	--space-6: 2rem; /* 32px */
+	--space-7: 3rem; /* 48px */
+	--space-8: 4rem; /* 64px */
+
+	/* ---------- Shapes ---------- */
+	--radius-sm: 4px;
+	--radius-md: 8px;
+	--radius-lg: 12px;
+	--radius-round: 999px;
+
+	--shadow-card: 0 6px 16px rgb(0 0 0 / 0.45);
+
+	/* Studs: the round bumps on top of a brick, drawn as half-domes. */
+	--stud-height: 6px;
+	--stud-gap: 22px; /* distance from one stud centre to the next */
+	--brick-top: 14px; /* height of the coloured top edge on cards */
+
+	/* ---------- Layout ---------- */
+	--width-narrow: 28rem; /* forms */
+	--width-page: 72rem; /* everything else */
+	--tap-target: 2.75rem; /* 44px: smallest comfortable size to tap on a phone */
+
+	--duration-fast: 120ms;
+}
+
+/* People who turn on "reduce motion" in their system settings get no animations. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--duration-fast: 0ms;
+	}
+}

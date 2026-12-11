@@ -1,0 +1,45 @@
+---
+// A button, or a link that looks like a button (when you pass href).
+//
+//   <Button>Save</Button>
+//   <Button variant="secondary" href="/search">Find sets</Button>
+//
+// Use a real link (href) when it goes to another page, and a button when it
+// does something on this page. Screen readers announce them differently.
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = {
+	variant?: 'primary' | 'secondary' | 'ghost';
+	/** Stretch to the full width of the parent. */
+	block?: boolean;
+	href?: string;
+	type?: 'button' | 'submit' | 'reset';
+	disabled?: boolean;
+} & Omit<HTMLAttributes<'button'>, 'type'> &
+	Omit<HTMLAttributes<'a'>, 'type'>;
+
+const {
+	variant = 'primary',
+	block = false,
+	href,
+	type = 'button',
+	disabled = false,
+	class: extraClass,
+	...rest
+} = Astro.props;
+
+// class:list joins class names and skips the false/undefined ones.
+const classes = ['btn', `btn-${variant}`, { 'btn-block': block }, extraClass];
+---
+
+{
+	href ? (
+		<a href={href} class:list={classes} {...rest}>
+			<slot />
+		</a>
+	) : (
+		<button type={type} disabled={disabled} class:list={classes} {...rest}>
+			<slot />
+		</button>
+	)
+}

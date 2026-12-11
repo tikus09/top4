@@ -6,13 +6,14 @@
 //
 // Put cards inside <ul class="card-grid brick-cycle"> or <ol class="top4-row brick-cycle">
 // so each one gets its own brick colour. The card renders as an <li>.
-import { formatSetNumber, setImageSources } from '../../lib/sets';
+import { formatSetNumber } from '../../lib/sets';
 
 interface Props {
 	setNum: string;
 	name: string;
 	year: number;
-	/** Photo URL. Some sets have none; the card then shows a plate of studs. */
+	/** Photo URL: the img_url from Rebrickable's CSV, used exactly as given
+	 *  (see src/lib/sets.ts). Some sets have none; the card then shows a plate of studs. */
 	imgUrl?: string | null;
 	/** Page to open when the card is clicked. Without it, the card is not a link. */
 	href?: string;
@@ -27,7 +28,6 @@ interface Props {
 const { setNum, name, year, imgUrl, href, rank, eager = false, headingLevel = 3 } = Astro.props;
 
 const number = formatSetNumber(setNum);
-const image = imgUrl ? setImageSources(imgUrl) : null;
 const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
 ---
 
@@ -35,15 +35,17 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
 	{rank !== undefined && <span class="set-card-rank" aria-hidden="true">{rank}</span>}
 
 	{
-		image ? (
+		imgUrl ? (
 			<div class="set-card-image">
 				{/* alt="" because the set name is written right below the photo,
 				    so screen readers don't need to hear it twice.
-				    sizes = how wide the photo is shown: about 14rem at most. */}
+				    No page jumps while photos load: the photo box has a fixed shape
+				    (aspect-ratio 4 / 3 in components.css), and width/height tell the
+				    browser that shape before the photo arrives. */}
 				<img
-					src={image.src}
-					srcset={image.srcset}
-					sizes="(min-width: 40rem) 14rem, 50vw"
+					src={imgUrl}
+					width="400"
+					height="300"
 					alt=""
 					loading={eager ? 'eager' : 'lazy'}
 					decoding="async"

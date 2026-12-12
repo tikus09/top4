@@ -30,6 +30,9 @@ const siteName = 'Top 4';
 		{/* Colour of the browser bar on phones */}
 		<meta name="theme-color" content="#26201d" />
 		{noindex && <meta name="robots" content="noindex" />}
+		{/* Browsers that understand SVG icons use favicon.svg (sharp at any size);
+		    the others use favicon.ico. Remake the .ico with: node scripts/make-favicon.mjs */}
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="generator" content={Astro.generator} />
 		{

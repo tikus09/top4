@@ -9,7 +9,22 @@ if (Astro.locals.user) {
 ---
 
 <Base title="Log in">
-	<h1>Log in</h1>
-	<LogInForm client:load />
-	<p>New here? <a href="/signup">Create an account</a></p>
+	<section class="panel studs" aria-labelledby="login-heading">
+		<h1 id="login-heading">Log in</h1>
+		<p class="muted">Welcome back. Your Top 4 is waiting.</p>
+		{/* client:load: render the form right away, then make it interactive in the browser. */}
+		<LogInForm client:load />
+	</section>
+	<p class="switch">New here? <a href="/signup">Create an account</a></p>
 </Base>
+
+<style>
+	h1 {
+		font-size: var(--text-2xl);
+		margin-bottom: var(--space-2);
+	}
+	.switch {
+		margin-top: var(--space-5);
+		text-align: center;
+	}
+</style>

@@ -2,6 +2,7 @@
 	// Sign-up form. On success, Better Auth logs the new user in (autoSignIn)
 	// and sets the session cookie, then we go to the home page.
 	import { authClient } from '../lib/auth-client';
+	import PasswordField from './PasswordField.svelte';
 
 	// Form fields. bind:value (below) keeps them in sync with the inputs.
 	let name = $state('');
@@ -36,37 +37,54 @@
 </script>
 
 <form class="stack" onsubmit={handleSubmit}>
-	<label class="field field-label">
-		Display name
-		<input class="input" type="text" bind:value={name} required maxlength="50" autocomplete="nickname" />
-	</label>
-
-	<label class="field field-label">
-		Email
-		<input class="input" type="email" bind:value={email} required autocomplete="email" />
-	</label>
-
-	<label class="field field-label">
-		Password
-		<!-- autocomplete="new-password" lets password managers suggest a strong one -->
+	<div class="field">
+		<label class="field-label" for="signup-name">Display name</label>
 		<input
 			class="input"
-			type="password"
-			bind:value={password}
+			id="signup-name"
+			name="name"
+			type="text"
+			bind:value={name}
 			required
-			minlength="8"
-			maxlength="128"
-			autocomplete="new-password"
+			maxlength="50"
+			autocomplete="nickname"
+			aria-describedby="signup-name-hint"
 		/>
-		<span class="hint">At least 8 characters.</span>
-	</label>
+		<p class="field-hint" id="signup-name-hint">Shown on your profile. You can use spaces.</p>
+	</div>
+
+	<div class="field">
+		<label class="field-label" for="signup-email">Email</label>
+		<input
+			class="input"
+			id="signup-email"
+			name="email"
+			type="email"
+			bind:value={email}
+			required
+			autocomplete="email"
+			aria-describedby="signup-email-hint"
+		/>
+		<p class="field-hint" id="signup-email-hint">Only used to log in. Never shown to anyone.</p>
+	</div>
+
+	<!-- autocomplete="new-password" lets password managers suggest a strong one -->
+	<PasswordField
+		label="Password"
+		bind:value={password}
+		autocomplete="new-password"
+		minlength={8}
+		maxlength={128}
+		hint="At least 8 characters."
+	/>
 
 	{#if errorMessage}
-		<!-- role="alert" makes screen readers announce the error -->
-		<p class="error" role="alert">{errorMessage}</p>
+		<!-- role="alert" makes screen readers announce the error straight away -->
+		<p class="alert alert-error" role="alert">{errorMessage}</p>
 	{/if}
 
-	<button type="submit" class="btn btn-primary btn-block" disabled={submitting}>
+	<!-- aria-busy tells screen readers the form is working on it -->
+	<button type="submit" class="btn btn-primary btn-block" disabled={submitting} aria-busy={submitting}>
 		{submitting ? 'Creating account…' : 'Create account'}
 	</button>
 </form>

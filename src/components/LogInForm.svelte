@@ -2,6 +2,7 @@
 	// Log-in form. On success, Better Auth sets the session cookie,
 	// then we go to the home page.
 	import { authClient } from '../lib/auth-client';
+	import PasswordField from './PasswordField.svelte';
 
 	let email = $state('');
 	let password = $state('');
@@ -33,22 +34,36 @@
 </script>
 
 <form class="stack" onsubmit={handleSubmit}>
-	<label class="field field-label">
-		Email
-		<input class="input" type="email" bind:value={email} required autocomplete="email" />
-	</label>
+	<div class="field">
+		<label class="field-label" for="login-email">Email</label>
+		<!-- autocomplete="username": the email is what you log in with, and this
+		     is the value password managers look for on log-in forms. -->
+		<input
+			class="input"
+			id="login-email"
+			name="email"
+			type="email"
+			bind:value={email}
+			required
+			autocomplete="username"
+		/>
+	</div>
 
-	<label class="field field-label">
-		Password
-		<!-- autocomplete="current-password" lets password managers fill it in -->
-		<input class="input" type="password" bind:value={password} required autocomplete="current-password" />
-	</label>
+	<!-- autocomplete="current-password" lets password managers fill it in -->
+	<PasswordField label="Password" bind:value={password} autocomplete="current-password" />
 
 	{#if errorMessage}
-		<p class="error" role="alert">{errorMessage}</p>
+		<!-- role="alert" makes screen readers announce the error straight away -->
+		<p class="alert alert-error" role="alert">{errorMessage}</p>
 	{/if}
 
-	<button type="submit" class="btn btn-primary btn-block" disabled={submitting}>
+	<!-- aria-busy tells screen readers the form is working on it -->
+	<button
+		type="submit"
+		class="btn btn-primary btn-block"
+		disabled={submitting}
+		aria-busy={submitting}
+	>
 		{submitting ? 'Logging in…' : 'Log in'}
 	</button>
 </form>

@@ -73,6 +73,7 @@ const themeOptions = [
 		<a href="#spacing">Spacing</a>
 		<a href="#buttons">Buttons</a>
 		<a href="#forms">Form fields</a>
+		<a href="#panels">Panels and messages</a>
 		<a href="#cards">Set cards</a>
 	</nav>
 
@@ -204,6 +205,31 @@ const themeOptions = [
 		</form>
 	</section>
 
+	<!-- ===================== Panels ===================== -->
+	<section id="panels" aria-labelledby="panels-heading">
+		<h2 id="panels-heading">Panels and messages</h2>
+		<p class="muted">
+			A panel holds a form or a box of related things (<code>class="panel studs"</code>). Its
+			colour can change with <code>--card-color</code>. Messages use <code>role="alert"</code>
+			when they appear after an action, so screen readers announce them.
+		</p>
+		<div class="panel-row">
+			<div class="panel studs">
+				<h3>Default panel</h3>
+				<p class="muted">Blue, like the log-in page.</p>
+			</div>
+			<div class="panel studs" style="--card-color: var(--brick-red)">
+				<h3>Red panel</h3>
+				<p class="muted">Like the sign-up page.</p>
+			</div>
+		</div>
+		<div class="narrow stack">
+			<p class="alert alert-error">Invalid email or password.</p>
+			<p class="alert alert-success">Your Top 4 is saved.</p>
+			<p class="alert">A neutral note.</p>
+		</div>
+	</section>
+
 	<!-- ===================== Cards ===================== -->
 	<section id="cards" aria-labelledby="cards-heading">
 		<h2 id="cards-heading">Set cards</h2>
@@ -330,5 +356,15 @@ const themeOptions = [
 	.narrow {
 		max-width: var(--width-narrow);
 		padding-top: var(--space-2);
+	}
+
+	.panel-row {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+		gap: var(--space-5) var(--space-4);
+		margin-bottom: var(--space-5);
+	}
+	.panel-row p {
+		margin: 0;
 	}
 </style>

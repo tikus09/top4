@@ -14,6 +14,12 @@
 	}
 </script>
 
-<button type="button" class="btn btn-ghost" onclick={logOut} disabled={loggingOut}>
+<button
+	type="button"
+	class="btn btn-ghost"
+	onclick={logOut}
+	disabled={loggingOut}
+	aria-busy={loggingOut}
+>
 	{loggingOut ? 'Logging out…' : 'Log out'}
 </button>

@@ -207,6 +207,53 @@ select.input {
 }
 
 /* ======================================================================
+   Messages
+   <p class="alert alert-error" role="alert">Something went wrong.</p>
+   ====================================================================== */
+.alert {
+	margin: 0;
+	padding: var(--space-3) var(--space-4);
+	border-left: 4px solid var(--alert-color, var(--color-line-strong));
+	border-radius: var(--radius-md);
+	/* A light tint of the alert colour on the card background. */
+	background: color-mix(in srgb, var(--alert-color, transparent) 14%, var(--color-surface));
+	color: var(--color-text);
+}
+.alert-error {
+	--alert-color: var(--color-danger);
+}
+.alert-success {
+	--alert-color: var(--color-success);
+}
+
+/* ======================================================================
+   Panels
+   A raised area with a brick-coloured top and studs, for forms and boxes.
+   <section class="panel studs"> ... </section>
+   Change the colour with style="--card-color: var(--brick-amber)".
+   ====================================================================== */
+.panel {
+	--stud-color: var(--card-color, var(--brick-blue));
+
+	position: relative;
+	margin-top: var(--stud-height); /* room for the studs */
+	padding: var(--space-5);
+	border-top: var(--brick-top) solid var(--stud-color);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-card);
+}
+.panel::before {
+	bottom: calc(100% + var(--brick-top));
+}
+/* Phones: a bit less padding, so the form gets more room. */
+@media (max-width: 30rem) {
+	.panel {
+		padding: var(--space-4);
+	}
+}
+
+/* ======================================================================
    Set cards (poster-style)
    The coloured top edge and studs use --card-color. Inside .brick-cycle
    it is set automatically; otherwise set it with style="--card-color: ...".

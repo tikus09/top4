@@ -1,0 +1,188 @@
+---
+// The header on every page: logo (goes home), main links, and account links.
+//
+// The link for the page you're on is highlighted and marked with
+// aria-current="page", so screen readers also say "current page".
+//
+// Layout: on phones the main links get their own row under the logo, so
+// every link stays visible (no hidden menu). On wider screens it's one row.
+import BrickMark from './BrickMark.astro';
+import LogOutButton from '../LogOutButton.svelte';
+
+// Main links. Add a page here and it appears in the header.
+const navItems = [
+	{ href: '/', label: 'Home' },
+	// { href: '/search', label: 'Search' },  ← added when search exists (step 8)
+];
+
+// Filled in by src/middleware.ts: the logged-in user, or null.
+const { user } = Astro.locals;
+const path = Astro.url.pathname;
+
+// Is this link the page we're on? "/" only matches the home page itself;
+// other links also match pages below them (/search matches /search/anything).
+function isCurrent(href: string): boolean {
+	if (href === '/') return path === '/';
+	return path === href || path.startsWith(`${href}/`);
+}
+// For aria-current: "page" when current, otherwise leave the attribute out.
+const current = (href: string) => (isCurrent(href) ? 'page' : undefined);
+---
+
+<header class="site-header">
+	<div class="site-header-inner">
+		<a href="/" class="logo">
+			<BrickMark />
+			<span>Top 4<span class="visually-hidden">, home</span></span>
+		</a>
+
+		<nav class="main-nav" aria-label="Main">
+			<ul>
+				{
+					navItems.map((item) => (
+						<li>
+							<a class="nav-link" href={item.href} aria-current={current(item.href)}>
+								{item.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+
+		<nav class="account-nav" aria-label="Account">
+			<ul>
+				{
+					user ? (
+						<>
+							<li>
+								<a class="nav-link" href="/me" aria-current={current('/me')}>
+									Your account
+								</a>
+							</li>
+							<li>
+								<LogOutButton client:load />
+							</li>
+						</>
+					) : (
+						<>
+							<li>
+								<a class="nav-link" href="/login" aria-current={current('/login')}>
+									Log in
+								</a>
+							</li>
+							<li>
+								<a class="btn btn-primary" href="/signup" aria-current={current('/signup')}>
+									Sign up
+								</a>
+							</li>
+						</>
+					)
+				}
+			</ul>
+		</nav>
+	</div>
+</header>
+
+<style>
+	.site-header {
+		border-bottom: 1px solid var(--color-line);
+		background: var(--color-surface);
+	}
+
+	/* Phones: two rows.  [logo ......... account]
+	                      [Home  Search          ] */
+	.site-header-inner {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		grid-template-areas:
+			'logo account'
+			'nav  nav';
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
+		max-width: var(--width-page);
+		margin: 0 auto;
+		/* Extra space on top for the studs of the Sign up button. */
+		padding: var(--space-3) var(--space-4) var(--space-2);
+	}
+
+	/* Wider screens: one row.  [logo  Home  Search ......... account] */
+	@media (min-width: 48rem) {
+		.site-header-inner {
+			grid-template-columns: auto 1fr auto;
+			grid-template-areas: 'logo nav account';
+			padding-block: var(--space-3);
+		}
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* ---------- Logo ---------- */
+	.logo {
+		grid-area: logo;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: var(--tap-target);
+		color: var(--color-text);
+		font-size: var(--text-xl);
+		font-weight: var(--weight-heavy);
+		text-decoration: none;
+		letter-spacing: -0.01em;
+	}
+
+	/* ---------- Links ---------- */
+	.main-nav {
+		grid-area: nav;
+		/* On phones, line the first link up with the logo's left edge. */
+		margin-inline-start: calc(-1 * var(--space-3));
+	}
+	@media (min-width: 48rem) {
+		.main-nav {
+			margin-inline-start: var(--space-4);
+		}
+	}
+
+	.account-nav {
+		grid-area: account;
+		justify-self: end;
+	}
+
+	.nav-link {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		padding: 0 var(--space-3);
+		border-radius: var(--radius-md);
+		color: var(--color-text);
+		font-weight: var(--weight-semibold);
+		text-decoration: none;
+	}
+	.nav-link:hover {
+		background: var(--color-surface-raised);
+	}
+
+	/* The page you're on: amber bar under the link, so it doesn't rely on colour alone. */
+	.nav-link[aria-current='page'] {
+		color: var(--brick-amber);
+	}
+	.nav-link[aria-current='page']::after {
+		content: '';
+		position: absolute;
+		left: var(--space-3);
+		right: var(--space-3);
+		bottom: 4px;
+		height: 3px;
+		border-radius: var(--radius-round);
+		background: var(--brick-amber);
+	}
+</style>

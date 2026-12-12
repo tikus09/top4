@@ -14,6 +14,7 @@
 //    files linked on rebrickable.com/downloads). Their terms allow automated
 //    downloads of these files at most once a day, so we keep them in
 //    .cache/rebrickable and reuse them for 24 hours.
+//    Themes in SKIPPED_ROOT_THEMES (Gear, Books) and their sets are left out.
 // 2. Read what is already in the database.
 // 3. Compare, and write ONLY the differences: new themes and sets, changed
 //    ones, and sets that are no longer in the CSV.
@@ -48,6 +49,16 @@ const EXPECTED_COLUMNS = {
 	sets: ['set_num', 'name', 'year', 'theme_id', 'num_parts', 'img_url'],
 };
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+// Top-level themes we don't import, with all their sub-themes and sets:
+// they aren't building sets (bags, clothing, key chains, video games, books…).
+// Decided 2026-12-12; this saves about 8,100 sets. To bring one back, remove
+// it here and run the import again (it will add the missing sets).
+// Rebrickable theme ids (names can change, ids don't):
+const SKIPPED_ROOT_THEMES = new Map([
+	[501, 'Gear'],
+	[497, 'Books'],
+]);
 
 // D1 counts a "row written" for the table row AND for each index entry it
 // touches. Local D1 doesn't report this number, so these come from the
@@ -202,12 +213,12 @@ function toInt(value, what) {
 console.log(`\nRebrickable import → ${targetName}${dryRun ? ' (dry run: nothing will be written)' : ''}\n`);
 
 console.log('1. CSV files');
-const csvThemes = readCsv('themes', await getCsvFile('themes')).map((t) => ({
+const allCsvThemes = readCsv('themes', await getCsvFile('themes')).map((t) => ({
 	id: toInt(t.id, 'theme id'),
 	name: t.name,
 	parentId: t.parent_id === '' ? null : toInt(t.parent_id, 'theme parent_id'),
 }));
-const csvSets = readCsv('sets', await getCsvFile('sets')).map((s) => ({
+const allCsvSets = readCsv('sets', await getCsvFile('sets')).map((s) => ({
 	setNum: s.set_num,
 	name: s.name,
 	year: toInt(s.year, `year of ${s.set_num}`),
@@ -215,8 +226,31 @@ const csvSets = readCsv('sets', await getCsvFile('sets')).map((s) => ({
 	numParts: toInt(s.num_parts, `num_parts of ${s.set_num}`),
 	imgUrl: s.img_url === '' ? null : s.img_url,
 }));
-console.log(`  read ${fmt(csvThemes.length)} themes and ${fmt(csvSets.length)} sets`);
-if (csvSets.length < MIN_SETS_IN_CSV) fail(`Only ${csvSets.length} sets in the CSV: the file looks incomplete. Nothing was written.`);
+console.log(`  read ${fmt(allCsvThemes.length)} themes and ${fmt(allCsvSets.length)} sets`);
+if (allCsvSets.length < MIN_SETS_IN_CSV) fail(`Only ${allCsvSets.length} sets in the CSV: the file looks incomplete. Nothing was written.`);
+
+// Leave out the skipped themes (and everything below them) and their sets.
+const parentOf = new Map(allCsvThemes.map((t) => [t.id, t.parentId]));
+function rootOf(themeId) {
+	let id = themeId;
+	for (let steps = 0; parentOf.get(id) != null; steps++) {
+		if (steps > 50) fail(`Theme ${themeId} has a parent loop in themes.csv.`);
+		id = parentOf.get(id);
+	}
+	return id;
+}
+for (const [id, name] of SKIPPED_ROOT_THEMES) {
+	const found = allCsvThemes.find((t) => t.id === id);
+	if (!found || found.parentId !== null) console.log(`  ⚠ skipped theme ${id} (${name}) is no longer a top-level theme in themes.csv: check SKIPPED_ROOT_THEMES`);
+}
+const skippedThemeIds = new Set(allCsvThemes.filter((t) => SKIPPED_ROOT_THEMES.has(rootOf(t.id))).map((t) => t.id));
+const csvThemes = allCsvThemes.filter((t) => !skippedThemeIds.has(t.id));
+const csvSets = allCsvSets.filter((s) => !skippedThemeIds.has(s.themeId));
+console.log(
+	`  leaving out ${[...SKIPPED_ROOT_THEMES.values()].join(' and ')}: ${fmt(skippedThemeIds.size)} themes, ` +
+		`${fmt(allCsvSets.length - csvSets.length)} sets (not building sets)`,
+);
+console.log(`  importing ${fmt(csvThemes.length)} themes and ${fmt(csvSets.length)} sets`);
 
 console.log(`\n2. Reading the ${targetName}`);
 const dbThemes = new Map(

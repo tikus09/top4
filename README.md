@@ -91,10 +91,14 @@ npm run import:rebrickable -- --remote --yes    # LIVE: apply the changes
 - **Nothing is deleted.** A set that leaves Rebrickable's data gets a `removed_at` date (Top 4
   picks of it stay; search hides it). If it comes back, `removed_at` is cleared. A renamed set
   number looks like one set removed and a new one added.
+- **Only building sets.** The Gear and Books themes (bags, clothing, key chains, video games,
+  books…) are left out: about 8,100 of the ~28,900 rows. The list is `SKIPPED_ROOT_THEMES` at the
+  top of the script; remove a theme there and run the import again to add it.
 - **Daily write budget.** The free D1 plan allows 100,000 rows written per day for the whole
-  site. Each new set costs about 4 writes (the row plus 3 index entries), so the first full import
-  (~29,000 sets, ~116,000 writes) takes two days. `--max-writes` (default 80,000) stops a run
-  before the limit; run it again the next day to continue.
+  site, and we keep at least 20,000 free for log-ins and sign-ups. Each new set costs about 4
+  writes (the row plus 3 index entries), so the first full import (~20,800 sets, ~83,600 writes)
+  takes two days. `--max-writes` (default 80,000) stops a run before the limit; run it again the
+  next day to continue.
 - **Safety checks.** The import refuses to write if the CSV has fewer than 10,000 sets or would
   mark more than 5% of sets as removed (a broken download, for example).
 

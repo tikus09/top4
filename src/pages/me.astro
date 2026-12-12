@@ -1,6 +1,7 @@
 ---
 // Protected page: only for logged-in users.
 import Base from '../layouts/Base.astro';
+import Top4Row from '../components/ui/Top4Row.astro';
 
 const { user, session } = Astro.locals;
 
@@ -16,28 +17,96 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 const formatDate = (date: Date) => date.toLocaleDateString('en-GB', { dateStyle: 'long' });
 ---
 
-<Base title="Your account">
+<Base title="Your account" width="wide">
+	<nav aria-label="Back" class="back">
+		<a href="/"><span aria-hidden="true">←</span> Back to home</a>
+		{/* Step 13 adds: a link to your public profile (/u/your-username). */}
+	</nav>
+
 	<h1>Your account</h1>
-	<dl>
-		<dt>Display name</dt>
-		<dd>{user.name}</dd>
 
-		<dt>Email</dt>
-		<dd>{user.email}</dd>
+	{/* id="your-top-4": the home page's "Edit your Top 4" button jumps here. */}
+	<section id="your-top-4" aria-labelledby="top4-heading">
+		<h2 id="top4-heading">Your Top 4</h2>
+		<Top4Row picks={[]} label="Your Top 4" />
+		<p class="muted note">
+			Picking sets opens once the set catalogue is added, in the next few updates. Your four
+			slots will fill up here.
+		</p>
+	</section>
 
-		<dt>Member since</dt>
-		<dd>{formatDate(user.createdAt)}</dd>
-
-		<dt>This login expires</dt>
-		<dd>{formatDate(session.expiresAt)} (renews while you keep using the site)</dd>
-	</dl>
+	<section class="panel studs details" aria-labelledby="details-heading">
+		<h2 id="details-heading">Account details</h2>
+		<dl>
+			<div>
+				<dt>Display name</dt>
+				<dd>{user.name}</dd>
+			</div>
+			<div>
+				<dt>Email</dt>
+				<dd>
+					{user.email}
+					<span class="muted private">Only you can see this.</span>
+				</dd>
+			</div>
+			<div>
+				<dt>Member since</dt>
+				<dd>{formatDate(user.createdAt)}</dd>
+			</div>
+			<div>
+				<dt>This login expires</dt>
+				<dd>{formatDate(session.expiresAt)} (renews while you keep using the site)</dd>
+			</div>
+		</dl>
+	</section>
 </Base>
 
 <style>
+	.back {
+		margin-bottom: var(--space-5);
+	}
+	.back a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: var(--tap-target);
+		font-weight: var(--weight-semibold);
+	}
+
+	section {
+		margin-top: var(--space-6);
+		/* The skip link and "Edit your Top 4" jump here: leave a little space above. */
+		scroll-margin-top: var(--space-5);
+	}
+	.note {
+		margin-top: var(--space-4);
+		font-size: var(--text-sm);
+	}
+
+	.details {
+		max-width: 40rem;
+	}
+	.details h2 {
+		font-size: var(--text-xl);
+	}
+	dl {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+	}
 	dt {
-		font-weight: 600;
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
 	}
 	dd {
-		margin: 0 0 1rem;
+		margin: 0;
+		font-weight: var(--weight-semibold);
+		/* Long email addresses break instead of overflowing on phones. */
+		overflow-wrap: anywhere;
+	}
+	.private {
+		display: block;
+		font-size: var(--text-sm);
+		font-weight: var(--weight-regular);
 	}
 </style>

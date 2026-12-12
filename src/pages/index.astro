@@ -1,23 +1,148 @@
 ---
+// Home page. Two versions:
+// - logged out: what Top 4 is, how it works, and buttons to sign up or log in
+// - logged in: a greeting and your own Top 4 row
 import Base from '../layouts/Base.astro';
+import Button from '../components/ui/Button.astro';
+import Top4Row from '../components/ui/Top4Row.astro';
+import { sampleSets } from '../lib/sample-sets';
 
 // Filled in by src/middleware.ts: the logged-in user, or null.
 const { user } = Astro.locals;
+
+if (user) {
+	// Personal page: tell browsers and caches not to store a copy.
+	Astro.response.headers.set('Cache-Control', 'private, no-store');
+}
+
+// Your picks. Empty until the Top 4 picker exists (steps 11–12).
+const myPicks: typeof sampleSets = [];
+
+const steps = [
+	{ title: 'Find a set', text: 'Search the catalogue by set name or number.' },
+	{ title: 'Pick your four', text: 'Choose your favourites and put them in order.' },
+	{ title: 'Share your shelf', text: 'Your Top 4 shows on your own profile page.' },
+];
 ---
 
-<Base title="Top 4">
-	<h1>Hello Top 4</h1>
-	<p>Pick your four favorite LEGO sets. Coming soon.</p>
-
+<Base title="Top 4" width="wide">
 	{
 		user ? (
-			<p>
-				Welcome back, <strong>{user.name}</strong>! See <a href="/me">your account</a>.
-			</p>
+			<>
+				<section class="intro" aria-labelledby="greeting">
+					<h1 id="greeting">Hi, {user.name}!</h1>
+					<p class="lead muted">Here's your shelf.</p>
+				</section>
+
+				<section aria-labelledby="your-top4-heading">
+					<h2 id="your-top4-heading">Your Top 4</h2>
+					<Top4Row picks={myPicks} label="Your Top 4" />
+					<div class="actions">
+						<Button href="/me#your-top-4">Edit your Top 4</Button>
+						<Button variant="secondary" href="/me">
+							Your account
+						</Button>
+					</div>
+					<p class="muted note">
+						Picking sets opens once the set catalogue is added, in the next few updates.
+					</p>
+				</section>
+			</>
 		) : (
-			<p>
-				<a href="/signup">Create an account</a> or <a href="/login">log in</a> to get started.
-			</p>
+			<>
+				<section class="intro" aria-labelledby="hero">
+					<h1 id="hero">Your four favourite sets, on one shelf.</h1>
+					<p class="lead muted">
+						Top 4 is where you pick the four building sets you love most and share them on your
+						own profile page.
+					</p>
+					<div class="actions">
+						<Button href="/signup">Create your Top 4</Button>
+						<Button variant="secondary" href="/login">
+							Log in
+						</Button>
+					</div>
+				</section>
+
+				<section aria-labelledby="example-heading">
+					<h2 id="example-heading">An example Top 4</h2>
+					<Top4Row picks={sampleSets} label="Example Top 4" eager />
+				</section>
+
+				<section aria-labelledby="how-heading">
+					<h2 id="how-heading">How it works</h2>
+					<ol class="steps brick-cycle">
+						{steps.map((step, i) => (
+							<li class="step">
+								<span class="step-number" aria-hidden="true">
+									{i + 1}
+								</span>
+								<h3>{step.title}</h3>
+								<p class="muted">{step.text}</p>
+							</li>
+						))}
+					</ol>
+				</section>
+			</>
 		)
 	}
 </Base>
+
+<style>
+	section + section {
+		margin-top: var(--space-7);
+	}
+
+	.intro {
+		max-width: 40rem;
+	}
+	.lead {
+		font-size: var(--text-lg);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		/* Extra row gap for the studs on primary buttons. */
+		gap: var(--space-5) var(--space-3);
+		margin-top: var(--space-5);
+	}
+	.note {
+		margin-top: var(--space-4);
+		font-size: var(--text-sm);
+	}
+
+	/* How it works: three numbered steps side by side, stacked on phones. */
+	.steps {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.step {
+		padding: var(--space-4);
+		border-radius: var(--radius-md);
+		background: var(--color-surface);
+	}
+	.step h3 {
+		margin: var(--space-3) 0 var(--space-1);
+		font-size: var(--text-lg);
+	}
+	.step p {
+		margin: 0;
+	}
+	/* The number uses the brick colour from .brick-cycle (--card-color). */
+	.step-number {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--radius-round);
+		background: var(--card-color);
+		color: var(--color-ink);
+		font-weight: var(--weight-heavy);
+	}
+</style>

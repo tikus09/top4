@@ -1,0 +1,63 @@
+---
+// A Top 4 row: always four slots. Filled slots show a set card; the rest
+// show a numbered "Empty slot".
+//
+//   <Top4Row picks={[]} label="Your Top 4" />
+//   <Top4Row picks={sampleSets} label="Example Top 4" eager />
+//
+// Used on the home page, /me, the style guide and (later) public profiles.
+import SetCard from './SetCard.astro';
+
+interface Pick {
+	setNum: string;
+	name: string;
+	year: number;
+	imgUrl?: string | null;
+}
+
+interface Props {
+	/** The picked sets, in order (first = number 1). At most 4 are shown. */
+	picks: Pick[];
+	/** Read out by screen readers as the name of the list. */
+	label: string;
+	/** Make the cards links to their set pages (/sets/<set number>). Off until set pages exist. */
+	linkSets?: boolean;
+	/** Load photos straight away (for a row near the top of the page). */
+	eager?: boolean;
+	/** Heading level for the set names inside the cards. */
+	headingLevel?: 2 | 3 | 4;
+}
+
+const { picks, label, linkSets = false, eager = false, headingLevel = 3 } = Astro.props;
+
+// Always four slots: the picks, then empty ones. null = empty slot.
+const slots: (Pick | null)[] = [0, 1, 2, 3].map((i) => picks[i] ?? null);
+---
+
+<div class="top4">
+	<ol class="top4-row brick-cycle" aria-label={label}>
+		{
+			slots.map((pick, i) =>
+				pick ? (
+					<SetCard
+						{...pick}
+						rank={i + 1}
+						href={linkSets ? `/sets/${pick.setNum}` : undefined}
+						eager={eager}
+						headingLevel={headingLevel}
+					/>
+				) : (
+					<li class="set-card set-card-empty">
+						<span class="set-card-rank" aria-hidden="true">
+							{i + 1}
+						</span>
+						<span>
+							<span class="visually-hidden">Number {i + 1}: </span>
+							Empty slot
+						</span>
+					</li>
+				),
+			)
+		}
+	</ol>
+</div>

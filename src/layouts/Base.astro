@@ -2,7 +2,8 @@
 // Shared page skeleton: every page wraps its content in <Base title="...">.
 // Whatever the page puts inside <Base> ... </Base> appears where <slot /> is.
 import { Font } from 'astro:assets';
-import LogOutButton from '../components/LogOutButton.svelte';
+import SiteHeader from '../components/layout/SiteHeader.astro';
+import SiteFooter from '../components/layout/SiteFooter.astro';
 
 // The design system, in this order: tokens (named values) first,
 // then base element styles, then the shared building blocks.
@@ -20,9 +21,6 @@ interface Props {
 
 const { title, width = 'narrow', noindex = false } = Astro.props;
 const siteName = 'Top 4';
-
-// Filled in by src/middleware.ts: the logged-in user, or null.
-const { user } = Astro.locals;
 ---
 
 <html lang="en">
@@ -30,10 +28,9 @@ const { user } = Astro.locals;
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		{/* Colour of the browser bar on phones */}
-		<meta name="theme-color" content="#1a1614" />
+		<meta name="theme-color" content="#26201d" />
 		{noindex && <meta name="robots" content="noindex" />}
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
 		{
 			/* Adds the Rubik font and creates var(--font-rubik). preload = start
@@ -45,59 +42,59 @@ const { user } = Astro.locals;
 		<title>{title === siteName ? siteName : `${title} · ${siteName}`}</title>
 	</head>
 	<body>
-		<header class="site-header">
-			<a href="/" class="site-name">{siteName}</a>
-			<nav>
-				{
-					user ? (
-						<>
-							<a href="/me">{user.name}</a>
-							<LogOutButton client:load />
-						</>
-					) : (
-						<>
-							<a href="/login">Log in</a>
-							<a href="/signup">Sign up</a>
-						</>
-					)
-				}
-			</nav>
-		</header>
-		<main class:list={['site-main', `site-main-${width}`]}>
+		{/* First thing a keyboard user reaches: jump past the header to the content. */}
+		<a class="skip-link" href="#main">Skip to content</a>
+
+		<SiteHeader />
+
+		{/* tabindex="-1": lets the skip link move keyboard focus here. */}
+		<main id="main" tabindex="-1" class:list={['site-main', `site-main-${width}`]}>
 			<slot />
 		</main>
+
+		<SiteFooter />
 	</body>
 </html>
 
 <style>
-	/* Simple header for now. Step 2 (layout shell) gives it the full design. */
-	.site-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: var(--space-4);
-		padding: var(--space-3) var(--space-4);
-		border-bottom: 1px solid var(--color-line);
+	/* Header on top, footer at the bottom even on short pages, content in between. */
+	body {
+		display: grid;
+		grid-template-rows: auto 1fr auto;
 	}
-	.site-header nav {
-		display: flex;
-		align-items: center;
-		gap: var(--space-4);
-	}
-	.site-name {
-		font-weight: var(--weight-heavy);
-		font-size: var(--text-lg);
-		text-decoration: none;
-		color: var(--color-text);
-	}
+
 	.site-main {
+		width: 100%;
 		margin: var(--space-6) auto var(--space-8);
 		padding: 0 var(--space-4);
+	}
+	/* The main area gets focus from the skip link, but it isn't a control,
+	   so it doesn't need a focus ring. */
+	.site-main:focus {
+		outline: none;
 	}
 	.site-main-narrow {
 		max-width: var(--width-narrow);
 	}
 	.site-main-wide {
 		max-width: var(--width-page);
+	}
+
+	/* Hidden above the page until a keyboard user tabs to it. */
+	.skip-link {
+		position: absolute;
+		top: var(--space-2);
+		left: var(--space-2);
+		z-index: 10;
+		padding: var(--space-2) var(--space-4);
+		border-radius: var(--radius-md);
+		background: var(--brick-amber);
+		color: var(--color-ink);
+		font-weight: var(--weight-semibold);
+		text-decoration: none;
+		transform: translateY(-200%);
+	}
+	.skip-link:focus {
+		transform: none;
 	}
 </style>

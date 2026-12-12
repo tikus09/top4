@@ -1,0 +1,26 @@
+---
+// Our logo mark: a 2×2 brick seen from above, with four studs in the four
+// brick colours, one for each pick in your Top 4.
+// public/favicon.svg is the same drawing.
+// It's decorative (aria-hidden): the "Top 4" text next to it is the real label.
+interface Props {
+	size?: number;
+}
+const { size = 28 } = Astro.props;
+---
+
+<svg
+	class="brick-mark"
+	width={size}
+	height={size}
+	viewBox="0 0 32 32"
+	aria-hidden="true"
+	focusable="false"
+>
+	<rect x="1" y="1" width="30" height="30" rx="6" fill="#322a26" stroke="#8a7b70" stroke-width="1.5"
+	></rect>
+	<circle cx="10.5" cy="10.5" r="5" fill="#ff5a4f"></circle>
+	<circle cx="21.5" cy="10.5" r="5" fill="#3fb8ff"></circle>
+	<circle cx="10.5" cy="21.5" r="5" fill="#ffb547"></circle>
+	<circle cx="21.5" cy="21.5" r="5" fill="#5fd068"></circle>
+</svg>

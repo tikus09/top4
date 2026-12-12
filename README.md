@@ -73,6 +73,31 @@ npm run db:migrate:local    # 2. apply it to your local database (.wrangler/)
 npm run db:migrate:remote   # 3. apply it to the real database on Cloudflare
 ```
 
+## Importing the set catalogue (Rebrickable)
+
+Themes and sets come from [Rebrickable's CSV downloads](https://rebrickable.com/downloads/).
+`scripts/import-rebrickable.mjs` downloads `themes.csv.gz` and `sets.csv.gz`, compares them with
+the database, and writes only the differences.
+
+```sh
+npm run import:rebrickable                      # local database: compare, then apply
+npm run import:rebrickable -- --dry-run         # local: only show what would change
+npm run import:rebrickable -- --remote          # LIVE: only show what would change (safe)
+npm run import:rebrickable -- --remote --yes    # LIVE: apply the changes
+```
+
+- **Downloads at most once a day** (Rebrickable's terms). Files are kept in `.cache/rebrickable/`
+  (git-ignored) and reused for 24 hours. `--offline` never downloads.
+- **Nothing is deleted.** A set that leaves Rebrickable's data gets a `removed_at` date (Top 4
+  picks of it stay; search hides it). If it comes back, `removed_at` is cleared. A renamed set
+  number looks like one set removed and a new one added.
+- **Daily write budget.** The free D1 plan allows 100,000 rows written per day for the whole
+  site. Each new set costs about 4 writes (the row plus 3 index entries), so the first full import
+  (~29,000 sets, ~116,000 writes) takes two days. `--max-writes` (default 80,000) stops a run
+  before the limit; run it again the next day to continue.
+- **Safety checks.** The import refuses to write if the CSV has fewer than 10,000 sets or would
+  mark more than 5% of sets as removed (a broken download, for example).
+
 ## Deploy
 
 Live site: https://top4.top4.workers.dev

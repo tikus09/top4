@@ -17,7 +17,8 @@
     "auth:generate": "auth generate --config better-auth.config.ts --adapter drizzle --dialect sqlite --output src/db/auth-schema.ts --yes",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "import:rebrickable": "node scripts/import-rebrickable.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.8",

@@ -1,0 +1,26 @@
+---
+// Shown for any address that doesn't exist (Astro uses src/pages/404.astro
+// automatically), with the status code 404 so search engines skip it.
+import Base from '../layouts/Base.astro';
+import Button from '../components/ui/Button.astro';
+---
+
+<Base title="Page not found" noindex>
+	<section class="panel studs" style="--card-color: var(--brick-amber)" aria-labelledby="nf-heading">
+		<h1 id="nf-heading">This brick doesn't fit</h1>
+		<p class="muted">We couldn't find a page at this address. It may have moved, or the link has a typo.</p>
+		<div class="actions">
+			<Button href="/">Go to the home page</Button>
+		</div>
+	</section>
+</Base>
+
+<style>
+	h1 {
+		font-size: var(--text-2xl);
+		margin-bottom: var(--space-2);
+	}
+	.actions {
+		margin-top: var(--space-5);
+	}
+</style>

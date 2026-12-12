@@ -42,7 +42,8 @@ const colourGroups = [
 const textSizes = ['--text-3xl', '--text-2xl', '--text-xl', '--text-lg', '--text-base', '--text-sm'];
 const spaces = [1, 2, 3, 4, 5, 6, 7, 8];
 
-// Sample sets. Photos load from Rebrickable's image server.
+// Sample sets. Photo URLs are written the way Rebrickable's sets.csv gives them
+// (its img_url column). Real pages will use the img_url from the database.
 const photo = (setNum: string) => `https://cdn.rebrickable.com/media/sets/${setNum}.jpg`;
 const sampleSets = [
 	{ setNum: '21310-1', name: 'Old Fishing Store', year: 2017 },

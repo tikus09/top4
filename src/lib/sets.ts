@@ -9,27 +9,7 @@ export function formatSetNumber(setNum: string): string {
 	return setNum.endsWith('-1') ? setNum.slice(0, -2) : setNum;
 }
 
-// Full-size set photos are big (often 150–600 KB). Rebrickable's image server
-// also serves resized copies (thumbnails) at
-//   https://cdn.rebrickable.com/media/thumbs/sets/<file>/<size>x<size>p.jpg
-// A 250px one is about 20 KB. Their own site uses these, but it is not a
-// documented feature, so anything that doesn't match falls back to the original.
-const FULL_SIZE_PREFIX = 'https://cdn.rebrickable.com/media/sets/';
-const THUMB_PREFIX = 'https://cdn.rebrickable.com/media/thumbs/sets/';
-
-/**
- * Image attributes for a set photo: a small default `src` plus a `srcset`,
- * the list of sizes the browser can choose from (it picks the 500px one on
- * sharp phone screens).
- */
-export function setImageSources(imgUrl: string): { src: string; srcset?: string } {
-	if (!imgUrl.startsWith(FULL_SIZE_PREFIX)) {
-		return { src: imgUrl };
-	}
-	const file = imgUrl.slice(FULL_SIZE_PREFIX.length);
-	const thumb = (size: number) => `${THUMB_PREFIX}${file}/${size}x${size}p.jpg`;
-	return {
-		src: thumb(250),
-		srcset: `${thumb(250)} 250w, ${thumb(500)} 500w`,
-	};
-}
+// Set photos: always use the img_url from Rebrickable's CSV exactly as given.
+// Their terms allow showing (hotlinking) these images, but say to use the
+// URLs they provide, because other image addresses may change without notice.
+// So don't build our own image URLs (for example resized "thumbs" versions).

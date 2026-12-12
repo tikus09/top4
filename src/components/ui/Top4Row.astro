@@ -7,6 +7,7 @@
 //
 // Used on the home page, /me, the style guide and (later) public profiles.
 import SetCard from './SetCard.astro';
+import { setPath } from '../../lib/sets';
 
 interface Pick {
 	setNum: string;
@@ -20,7 +21,7 @@ interface Props {
 	picks: Pick[];
 	/** Read out by screen readers as the name of the list. */
 	label: string;
-	/** Make the cards links to their set pages (/sets/<set number>). Off until set pages exist. */
+	/** Make the cards links to their set pages (/sets/<set number>). On by default. */
 	linkSets?: boolean;
 	/** Load photos straight away (for a row near the top of the page). */
 	eager?: boolean;
@@ -28,7 +29,7 @@ interface Props {
 	headingLevel?: 2 | 3 | 4;
 }
 
-const { picks, label, linkSets = false, eager = false, headingLevel = 3 } = Astro.props;
+const { picks, label, linkSets = true, eager = false, headingLevel = 3 } = Astro.props;
 
 // Always four slots: the picks, then empty ones. null = empty slot.
 const slots: (Pick | null)[] = [0, 1, 2, 3].map((i) => picks[i] ?? null);
@@ -42,7 +43,7 @@ const slots: (Pick | null)[] = [0, 1, 2, 3].map((i) => picks[i] ?? null);
 					<SetCard
 						{...pick}
 						rank={i + 1}
-						href={linkSets ? `/sets/${pick.setNum}` : undefined}
+						href={linkSets ? setPath(pick.setNum) : undefined}
 						eager={eager}
 						headingLevel={headingLevel}
 					/>

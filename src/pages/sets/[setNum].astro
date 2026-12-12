@@ -1,0 +1,228 @@
+---
+// One set's page: /sets/21310-1
+//
+// [setNum] in the file name makes this a "dynamic route": this one file
+// handles every /sets/... address, and Astro.params.setNum holds the part
+// after /sets/. The page only READS from the database.
+import Base from '../../layouts/Base.astro';
+import Button from '../../components/ui/Button.astro';
+import SetCard from '../../components/ui/SetCard.astro';
+import { getNearbySets, getSet, getThemePath } from '../../lib/catalog';
+import { formatSetNumber, isValidSetNumber, rebrickableSetUrl, setPath } from '../../lib/sets';
+
+const { setNum } = Astro.params;
+
+// Odd address, or no such set: show the "not found" page (status 404).
+// Checking the format first means odd addresses never reach the database.
+const set = isValidSetNumber(setNum) ? await getSet(setNum) : undefined;
+if (!set) {
+	return Astro.rewrite('/404');
+}
+
+const [themePath, nearby] = await Promise.all([getThemePath(set.themeId), getNearbySets(set)]);
+const theme = themePath.at(-1); // the set's own theme (the last step of the path)
+
+const number = formatSetNumber(set.setNum);
+const currentYear = new Date().getFullYear();
+const upcoming = set.year > currentYear;
+const description = `${set.name}: set ${number} from ${set.year}${theme ? `, ${theme.name}` : ''}${
+	set.numParts > 0 ? `, ${set.numParts.toLocaleString('en-GB')} pieces` : ''
+}.`;
+---
+
+<Base title={`${set.name} (${number})`} width="wide" description={description}>
+	{/* Breadcrumb: where this set sits. Themes become links once search
+	    can filter by theme (step 9). */}
+	<nav aria-label="Breadcrumb" class="breadcrumb">
+		<ol>
+			<li><a href="/">Home</a></li>
+			{themePath.map((step) => <li>{step.name}</li>)}
+			<li aria-current="page">{set.name}</li>
+		</ol>
+	</nav>
+
+	<article class="set" aria-labelledby="set-name">
+		<div class="photo">
+			{
+				set.imgUrl ? (
+					<img src={set.imgUrl} alt={set.name} loading="eager" fetchpriority="high" decoding="async" />
+				) : (
+					<div class="no-photo" aria-hidden="true">
+						<span>{number}</span>
+					</div>
+				)
+			}
+		</div>
+
+		<div class="details">
+			<h1 id="set-name">{set.name}</h1>
+
+			{
+				set.removedAt && (
+					<p class="alert">
+						This set is no longer in Rebrickable's catalogue. It stays in any Top 4 it's already in.
+					</p>
+				)
+			}
+
+			<dl class="facts">
+				<div>
+					<dt>Set number</dt>
+					<dd>{number}</dd>
+				</div>
+				<div>
+					<dt>Year</dt>
+					<dd>
+						{set.year}
+						{upcoming && <span class="tag">upcoming</span>}
+					</dd>
+				</div>
+				<div>
+					<dt>Pieces</dt>
+					{/* 0 means Rebrickable doesn't know the count yet (often upcoming sets). */}
+					<dd>{set.numParts > 0 ? set.numParts.toLocaleString('en-GB') : 'Not known yet'}</dd>
+				</div>
+				<div>
+					<dt>Theme</dt>
+					<dd>{themePath.map((step) => step.name).join(' › ') || 'Unknown'}</dd>
+				</div>
+			</dl>
+
+			{/* Step 12 adds an "Add to my Top 4" button here. */}
+			<div class="actions">
+				<Button variant="secondary" href={rebrickableSetUrl(set.setNum)} rel="external">
+					View on Rebrickable <span class="visually-hidden">(opens Rebrickable's website)</span>
+				</Button>
+			</div>
+		</div>
+	</article>
+
+	{
+		nearby.length > 0 && (
+			<section class="more" aria-labelledby="more-heading">
+				<h2 id="more-heading">More from {theme?.name ?? 'this theme'}</h2>
+				<ul class="card-grid brick-cycle">
+					{nearby.map((other) => (
+						<SetCard
+							setNum={other.setNum}
+							name={other.name}
+							year={other.year}
+							imgUrl={other.imgUrl}
+							href={setPath(other.setNum)}
+						/>
+					))}
+				</ul>
+			</section>
+		)
+	}
+</Base>
+
+<style>
+	/* ---------- Breadcrumb ---------- */
+	.breadcrumb ol {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-2);
+		margin: 0 0 var(--space-5);
+		padding: 0;
+		list-style: none;
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+	}
+	/* A "›" between steps. It's decoration, so screen readers skip it. */
+	.breadcrumb li + li::before {
+		content: '›'; /* older browsers */
+		content: '›' / '';
+		margin-right: var(--space-2);
+	}
+	.breadcrumb a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		margin-block: calc((var(--tap-target) - 1.5em) / -2);
+	}
+
+	/* ---------- Photo + details: side by side on wide screens ---------- */
+	.set {
+		display: grid;
+		gap: var(--space-6);
+	}
+	@media (min-width: 48rem) {
+		.set {
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+			align-items: start;
+		}
+	}
+
+	.photo {
+		aspect-ratio: 4 / 3;
+		display: grid;
+		place-items: center;
+		padding: var(--space-4);
+		border-radius: var(--radius-lg);
+		background: var(--color-paper);
+	}
+	.photo img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+	.no-photo {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		background: radial-gradient(circle, #d9cdbf 6px, transparent 6.5px) 0 0 / 24px 24px;
+		color: #5c4f47;
+		font-family: var(--font-mono);
+		font-size: var(--text-xl);
+		font-weight: var(--weight-semibold);
+	}
+	.no-photo span {
+		padding: var(--space-1) var(--space-3);
+		border-radius: var(--radius-sm);
+		background: var(--color-paper);
+	}
+
+	.details h1 {
+		font-size: var(--text-3xl);
+		overflow-wrap: anywhere;
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-4);
+		margin: var(--space-5) 0;
+	}
+	.facts dt {
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+	}
+	.facts dd {
+		margin: 0;
+		font-size: var(--text-lg);
+		font-weight: var(--weight-semibold);
+	}
+	.tag {
+		display: inline-block;
+		margin-left: var(--space-2);
+		padding: 0 var(--space-2);
+		border-radius: var(--radius-round);
+		background: var(--brick-blue);
+		color: var(--color-ink);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-semibold);
+		vertical-align: middle;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+
+	.more {
+		margin-top: var(--space-8);
+	}
+</style>

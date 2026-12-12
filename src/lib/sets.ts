@@ -9,6 +9,24 @@ export function formatSetNumber(setNum: string): string {
 	return setNum.endsWith('-1') ? setNum.slice(0, -2) : setNum;
 }
 
+/**
+ * Set numbers only contain letters, digits, dots and dashes ("21310-1", "214.1-1").
+ * Pages check this before asking the database, so odd addresses are a quick "not found".
+ */
+export function isValidSetNumber(value: string | undefined): value is string {
+	return value !== undefined && /^[A-Za-z0-9.-]{1,40}$/.test(value);
+}
+
+/** Address of a set's page on our site: /sets/21310-1 */
+export function setPath(setNum: string): string {
+	return `/sets/${encodeURIComponent(setNum)}`;
+}
+
+/** The set's page on Rebrickable, where our data comes from. */
+export function rebrickableSetUrl(setNum: string): string {
+	return `https://rebrickable.com/sets/${encodeURIComponent(setNum)}/`;
+}
+
 // Set photos: always use the img_url from Rebrickable's CSV exactly as given.
 // Their terms allow showing (hotlinking) these images, but say to use the
 // URLs they provide, because other image addresses may change without notice.

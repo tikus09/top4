@@ -8,6 +8,13 @@
       "when": 1794916753706,
       "tag": "0000_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797069039319,
+      "tag": "0001_lego_tables",
+      "breakpoints": true
     }
   ]
 }

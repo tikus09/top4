@@ -8,4 +8,5 @@
 // Re-run that command if you change src/lib/auth-options.ts (for example, adding a plugin).
 export * from './auth-schema';
 
-// Our own tables (LEGO sets, Top 4 lists...) will go below in later phases.
+// Our own tables: themes, sets and Top 4 picks. See lego-schema.ts.
+export * from './lego-schema';

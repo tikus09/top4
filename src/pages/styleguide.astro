@@ -7,6 +7,9 @@ import Button from '../components/ui/Button.astro';
 import TextField from '../components/ui/TextField.astro';
 import SelectField from '../components/ui/SelectField.astro';
 import SetCard from '../components/ui/SetCard.astro';
+import Top4Row from '../components/ui/Top4Row.astro';
+// Example sets (photo URLs in the same format as Rebrickable's img_url).
+import { sampleSets } from '../lib/sample-sets';
 
 // Colour tokens to show. "ratio" = contrast against the page background.
 const colourGroups = [
@@ -42,15 +45,6 @@ const colourGroups = [
 const textSizes = ['--text-3xl', '--text-2xl', '--text-xl', '--text-lg', '--text-base', '--text-sm'];
 const spaces = [1, 2, 3, 4, 5, 6, 7, 8];
 
-// Sample sets. Photo URLs are written the way Rebrickable's sets.csv gives them
-// (its img_url column). Real pages will use the img_url from the database.
-const photo = (setNum: string) => `https://cdn.rebrickable.com/media/sets/${setNum}.jpg`;
-const sampleSets = [
-	{ setNum: '21310-1', name: 'Old Fishing Store', year: 2017 },
-	{ setNum: '6080-1', name: "King's Castle", year: 1984 },
-	{ setNum: '10283-1', name: 'NASA Space Shuttle Discovery', year: 2021 },
-	{ setNum: '21318-1', name: 'Tree House', year: 2019 },
-];
 
 const themeOptions = [
 	{ value: '', label: 'All themes' },
@@ -239,27 +233,25 @@ const themeOptions = [
 		</p>
 
 		<h3>Top 4 row</h3>
-		<ol class="top4-row brick-cycle">
-			{
-				sampleSets.map((set, index) => (
-					<SetCard {...set} imgUrl={photo(set.setNum)} href="#cards" rank={index + 1} headingLevel={4} />
-				))
-			}
-		</ol>
+		<p class="muted">
+			<code>&lt;Top4Row&gt;</code> always shows four slots. Two per row in a narrow space, four when
+			there's room.
+		</p>
+		<Top4Row picks={sampleSets} label="Example Top 4" headingLevel={4} />
 
 		<h3>Top 4 with empty slots</h3>
-		<ol class="top4-row brick-cycle">
-			<SetCard {...sampleSets[0]} imgUrl={photo(sampleSets[0].setNum)} rank={1} headingLevel={4} />
-			<SetCard {...sampleSets[1]} imgUrl={photo(sampleSets[1].setNum)} rank={2} headingLevel={4} />
-			<li class="set-card set-card-empty">Empty slot</li>
-			<li class="set-card set-card-empty">Empty slot</li>
-		</ol>
+		<Top4Row picks={sampleSets.slice(0, 2)} label="Example Top 4 with two picks" headingLevel={4} />
+
+		<h3>Top 4 in a narrow column</h3>
+		<div class="narrow">
+			<Top4Row picks={sampleSets} label="Example Top 4 in a narrow column" headingLevel={4} />
+		</div>
 
 		<h3>Search results grid</h3>
 		<ul class="card-grid brick-cycle">
 			{
 				sampleSets.map((set) => (
-					<SetCard {...set} imgUrl={photo(set.setNum)} href="#cards" headingLevel={4} />
+					<SetCard {...set} href="#cards" headingLevel={4} />
 				))
 			}
 			<SetCard

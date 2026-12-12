@@ -385,6 +385,11 @@ select.input {
 .set-card-empty::before {
 	content: none;
 }
+/* An empty slot fills the same height as the cards next to it. */
+.top4-row .set-card-empty {
+	aspect-ratio: auto;
+	min-height: 12rem;
+}
 
 /* ======================================================================
    Card layouts
@@ -401,7 +406,15 @@ select.input {
 	list-style: none;
 }
 
-/* The Top 4: two per row on phones, all four in a row on wider screens. */
+/* The Top 4 (use the Top4Row component, which writes this markup):
+   <div class="top4"><ol class="top4-row brick-cycle"> ...4 cards... </ol></div>
+
+   Two per row in a small space, all four in a row when there's room.
+   "Room" is measured on the .top4 box, not the whole screen (a container
+   query), so the row also fits in a narrow column on a wide screen. */
+.top4 {
+	container-type: inline-size;
+}
 .top4-row {
 	display: grid;
 	grid-template-columns: repeat(2, 1fr);
@@ -410,7 +423,7 @@ select.input {
 	margin: 0;
 	list-style: none;
 }
-@media (min-width: 40rem) {
+@container (min-width: 34rem) {
 	.top4-row {
 		grid-template-columns: repeat(4, 1fr);
 	}

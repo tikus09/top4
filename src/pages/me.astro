@@ -1,7 +1,7 @@
 ---
 // Protected page: only for logged-in users.
 import Base from '../layouts/Base.astro';
-import Top4Row from '../components/ui/Top4Row.astro';
+import Top4Picker from '../components/Top4Picker.svelte';
 import { getTop4, TOP4_ERROR_MESSAGES } from '../lib/top4';
 
 const { user, session } = Astro.locals;
@@ -46,8 +46,16 @@ const saved = Astro.url.searchParams.get('saved') === 'username';
 		{/* After saving with a form (POST /api/top4), we come back here with a result. */}
 		{top4Saved && <p class="alert alert-success" role="status">Your Top 4 is saved.</p>}
 		{top4Error && <p class="alert alert-error" role="alert">{top4Error}</p>}
-		<Top4Row picks={picks} label="Your Top 4" />
-		<p class="muted note">Choosing sets for your Top 4 opens in the next update.</p>
+		<p class="muted intro">
+			Add, replace, remove or move your sets, then press Save. Each set has buttons, so it works with a
+			keyboard and on a phone. With a mouse you can also drag a set onto another slot.
+		</p>
+		{/* client:load: the picker is shown by the server with your saved picks,
+		    then the buttons start working once the page has loaded. */}
+		<Top4Picker client:load initial={picks} />
+		<noscript>
+			<p class="alert">Changing your Top 4 needs JavaScript, which is turned off in this browser.</p>
+		</noscript>
 	</section>
 
 	<section class="panel studs details" aria-labelledby="details-heading">
@@ -107,7 +115,7 @@ const saved = Astro.url.searchParams.get('saved') === 'username';
 		/* The skip link and "Edit your Top 4" jump here: leave a little space above. */
 		scroll-margin-top: var(--space-5);
 	}
-	.note {
+	.intro {
 		margin-top: var(--space-4);
 		font-size: var(--text-sm);
 	}

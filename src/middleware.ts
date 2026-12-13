@@ -22,6 +22,21 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	if (result) {
 		context.locals.user = result.user;
 		context.locals.session = result.session;
+
+		// Accounts made before usernames existed (step 10) have none yet. Ask
+		// once, before any other page: send them to /welcome/username and
+		// remember where they were going (?next=…), so they end up there after.
+		// Only for page visits (GET); /api/ routes (like log out) keep working.
+		const path = context.url.pathname;
+		if (
+			!result.user.username &&
+			context.request.method === 'GET' &&
+			path !== '/welcome/username' &&
+			!path.startsWith('/api/')
+		) {
+			const nextPath = `${path}${context.url.search}`;
+			return context.redirect(`/welcome/username?next=${encodeURIComponent(nextPath)}`);
+		}
 	}
 
 	return next();

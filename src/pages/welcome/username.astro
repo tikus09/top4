@@ -1,0 +1,79 @@
+---
+// /welcome/username: choose a username, once.
+//
+// Accounts made before usernames existed (step 10) are sent here by the
+// middleware the next time they visit while logged in. The field starts with a
+// suggestion from the FIRST name only ("Татьяна Петрова" → "tatyana", or
+// "tatyana2" if that's taken). After saving, they go on to the page they
+// wanted (?next=…). Nothing else about the account changes.
+import Base from '../../layouts/Base.astro';
+import UsernameForm from '../../components/UsernameForm.astro';
+import LogOutButton from '../../components/LogOutButton.svelte';
+import { isSameSiteForm, safeNextPath, saveUsername, suggestFreeUsername } from '../../lib/username-server';
+
+const { user } = Astro.locals;
+if (!user) return Astro.redirect('/login');
+
+// Personal page: tell browsers and caches not to store a copy.
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const next = safeNextPath(Astro.url.searchParams.get('next'));
+// Already has one (for example, opened this page again): just go on.
+if (user.username) return Astro.redirect(next);
+
+let value: string;
+let error: string | undefined;
+if (Astro.request.method === 'POST') {
+	if (!isSameSiteForm(Astro.request, Astro.url)) return new Response('Forbidden', { status: 403 });
+	const result = await saveUsername(Astro.request.headers, (await Astro.request.formData()).get('username'));
+	// 303: after a form POST, the browser loads the next page with a normal GET.
+	if (result.ok) return Astro.redirect(next, 303);
+	value = result.username;
+	error = result.error;
+	Astro.response.status = 400;
+} else {
+	value = await suggestFreeUsername(user.name);
+}
+---
+
+<Base title="Choose your username" noindex>
+	<section class="panel studs" style="--card-color: var(--brick-blue)" aria-labelledby="welcome-heading">
+		<h1 id="welcome-heading">Choose your username</h1>
+		<p>
+			Hi, {user.name}! Top 4 now gives everyone a username. It's the address of your public profile, where other
+			people will see your Top 4.
+		</p>
+		<ul class="muted facts">
+			<li>Other people can see your username. Your email stays private.</li>
+			<li>You still log in with your email and password, as before.</li>
+			<li>You can change it later in Your account.</li>
+		</ul>
+		<p class="muted">We've suggested one based on your first name. Keep it, or type your own.</p>
+
+		<UsernameForm value={value} error={error} submitLabel="Save username">
+			<span slot="actions" class="later">
+				Not now? <LogOutButton client:load />
+			</span>
+		</UsernameForm>
+	</section>
+</Base>
+
+<style>
+	h1 {
+		font-size: var(--text-2xl);
+		margin-bottom: var(--space-3);
+	}
+	.facts {
+		margin: var(--space-3) 0;
+		padding-left: var(--space-5);
+	}
+	.facts li + li {
+		margin-top: var(--space-1);
+	}
+	.later {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		color: var(--color-text-muted);
+	}
+</style>

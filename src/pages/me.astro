@@ -15,6 +15,9 @@ if (!user || !session) {
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const formatDate = (date: Date) => date.toLocaleDateString('en-GB', { dateStyle: 'long' });
+
+// /me?saved=username: we just came back from changing the username.
+const saved = Astro.url.searchParams.get('saved') === 'username';
 ---
 
 <Base title="Your account" width="wide">
@@ -37,10 +40,24 @@ const formatDate = (date: Date) => date.toLocaleDateString('en-GB', { dateStyle:
 
 	<section class="panel studs details" aria-labelledby="details-heading">
 		<h2 id="details-heading">Account details</h2>
+		{
+			saved && (
+				<p class="alert alert-success" role="status">
+					Your username is now <strong>{user.username}</strong>.
+				</p>
+			)
+		}
 		<dl>
 			<div>
 				<dt>Display name</dt>
 				<dd>{user.name}</dd>
+			</div>
+			<div>
+				<dt>Username</dt>
+				<dd>
+					{user.username}
+					<a class="change" href="/me/username">Change username</a>
+				</dd>
 			</div>
 			<div>
 				<dt>Email</dt>
@@ -103,6 +120,16 @@ const formatDate = (date: Date) => date.toLocaleDateString('en-GB', { dateStyle:
 		font-weight: var(--weight-semibold);
 		/* Long email addresses break instead of overflowing on phones. */
 		overflow-wrap: anywhere;
+	}
+	.alert {
+		margin-bottom: var(--space-4);
+	}
+	.change {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		margin-left: var(--space-3);
+		font-weight: var(--weight-regular);
 	}
 	.private {
 		display: block;

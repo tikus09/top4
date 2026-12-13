@@ -1,0 +1,55 @@
+---
+// The username form, used by /welcome/username (first time) and
+// /me/username (change). A normal HTML form: the page itself handles the
+// POST on the server, so it works without JavaScript.
+import Button from './ui/Button.astro';
+import TextField from './ui/TextField.astro';
+import { USERNAME_MAX, USERNAME_RULES } from '../lib/username';
+
+interface Props {
+	/** What's in the field: a suggestion, the current username, or what was typed. */
+	value: string;
+	/** Why the last try didn't work, shown under the field. */
+	error?: string;
+	submitLabel: string;
+}
+
+const { value, error, submitLabel } = Astro.props;
+// The page's own address (with ?next=…), so the form posts back to it.
+const action = `${Astro.url.pathname}${Astro.url.search}`;
+const profileBase = `${Astro.url.host}/u/`;
+---
+
+<form method="post" action={action} class="username-form">
+	<TextField
+		label="Username"
+		name="username"
+		value={value}
+		hint={`${USERNAME_RULES} Your profile address: ${profileBase}${value || 'your-username'}`}
+		error={error}
+		required
+		maxlength={USERNAME_MAX}
+		autocomplete="off"
+		autocapitalize="none"
+		spellcheck="false"
+		autofocus={Boolean(error)}
+	/>
+	<div class="actions">
+		<Button type="submit">{submitLabel}</Button>
+		<slot name="actions" />
+	</div>
+</form>
+
+<style>
+	.username-form {
+		display: grid;
+		gap: var(--space-5);
+		margin-top: var(--space-5);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-4);
+	}
+</style>

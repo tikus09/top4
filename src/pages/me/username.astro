@@ -5,7 +5,8 @@ import Base from '../../layouts/Base.astro';
 import Button from '../../components/ui/Button.astro';
 import UsernameForm from '../../components/UsernameForm.astro';
 import { normalizeUsername } from '../../lib/username';
-import { isSameSiteForm, saveUsername } from '../../lib/username-server';
+import { isSameSiteRequest } from '../../lib/request';
+import { saveUsername } from '../../lib/username-server';
 
 const { user } = Astro.locals;
 // (No username yet? The middleware already sent them to /welcome/username.)
@@ -17,7 +18,7 @@ const current = user.username;
 let value = current;
 let error: string | undefined;
 if (Astro.request.method === 'POST') {
-	if (!isSameSiteForm(Astro.request, Astro.url)) return new Response('Forbidden', { status: 403 });
+	if (!isSameSiteRequest(Astro.request, Astro.url)) return new Response('Forbidden', { status: 403 });
 	const raw = (await Astro.request.formData()).get('username');
 	// Unchanged: nothing to save (and nothing written to the database).
 	if (typeof raw === 'string' && normalizeUsername(raw) === current) return Astro.redirect('/me', 303);

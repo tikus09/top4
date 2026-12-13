@@ -2,6 +2,7 @@
 // Protected page: only for logged-in users.
 import Base from '../layouts/Base.astro';
 import Top4Row from '../components/ui/Top4Row.astro';
+import { getTop4, TOP4_ERROR_MESSAGES } from '../lib/top4';
 
 const { user, session } = Astro.locals;
 
@@ -13,6 +14,17 @@ if (!user || !session) {
 
 // Personal data: tell browsers and caches not to store a copy of this page.
 Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+// Your saved picks, in order.
+const picks = await getTop4(user.id);
+// Result of saving with a form (POST /api/top4 sends you back here).
+const top4Saved = Astro.url.searchParams.get('top4') === 'saved';
+// Only known codes show a message, so a link can't put its own text here.
+const top4ErrorCode = Astro.url.searchParams.get('top4Error');
+const top4Error =
+	top4ErrorCode && Object.hasOwn(TOP4_ERROR_MESSAGES, top4ErrorCode)
+		? TOP4_ERROR_MESSAGES[top4ErrorCode as keyof typeof TOP4_ERROR_MESSAGES]
+		: undefined;
 
 const formatDate = (date: Date) => date.toLocaleDateString('en-GB', { dateStyle: 'long' });
 
@@ -31,11 +43,11 @@ const saved = Astro.url.searchParams.get('saved') === 'username';
 	{/* id="your-top-4": the home page's "Edit your Top 4" button jumps here. */}
 	<section id="your-top-4" aria-labelledby="top4-heading">
 		<h2 id="top4-heading">Your Top 4</h2>
-		<Top4Row picks={[]} label="Your Top 4" />
-		<p class="muted note">
-			Picking sets opens once the set catalogue is added, in the next few updates. Your four
-			slots will fill up here.
-		</p>
+		{/* After saving with a form (POST /api/top4), we come back here with a result. */}
+		{top4Saved && <p class="alert alert-success" role="status">Your Top 4 is saved.</p>}
+		{top4Error && <p class="alert alert-error" role="alert">{top4Error}</p>}
+		<Top4Row picks={picks} label="Your Top 4" />
+		<p class="muted note">Choosing sets for your Top 4 opens in the next update.</p>
 	</section>
 
 	<section class="panel studs details" aria-labelledby="details-heading">

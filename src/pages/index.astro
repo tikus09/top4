@@ -6,6 +6,7 @@ import Base from '../layouts/Base.astro';
 import Button from '../components/ui/Button.astro';
 import Top4Row from '../components/ui/Top4Row.astro';
 import { sampleSets } from '../lib/sample-sets';
+import { getTop4 } from '../lib/top4';
 
 // Filled in by src/middleware.ts: the logged-in user, or null.
 const { user } = Astro.locals;
@@ -15,8 +16,8 @@ if (user) {
 	Astro.response.headers.set('Cache-Control', 'private, no-store');
 }
 
-// Your picks. Empty until the Top 4 picker exists (steps 11–12).
-const myPicks: typeof sampleSets = [];
+// Your saved picks (empty until you pick some; the picker comes in step 12).
+const myPicks = user ? await getTop4(user.id) : [];
 
 const steps = [
 	{ title: 'Find a set', text: 'Search the catalogue by set name or number.' },
@@ -44,7 +45,7 @@ const steps = [
 						</Button>
 					</div>
 					<p class="muted note">
-						Picking sets opens once the set catalogue is added, in the next few updates.
+						Choosing sets for your Top 4 opens in the next update.
 					</p>
 				</section>
 			</>

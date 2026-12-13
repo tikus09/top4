@@ -8,7 +8,7 @@ import Base from '../../layouts/Base.astro';
 import Button from '../../components/ui/Button.astro';
 import SetCard from '../../components/ui/SetCard.astro';
 import { getNearbySets, getSet, getThemePath } from '../../lib/catalog';
-import { formatSetNumber, isValidSetNumber, rebrickableSetUrl, setPath } from '../../lib/sets';
+import { formatSetNumber, isValidSetNumber, rebrickableSetUrl, setPath, themeSearchPath } from '../../lib/sets';
 
 const { setNum } = Astro.params;
 
@@ -31,12 +31,18 @@ const description = `${set.name}: set ${number} from ${set.year}${theme ? `, ${t
 ---
 
 <Base title={`${set.name} (${number})`} width="wide" description={description}>
-	{/* Breadcrumb: where this set sits. Themes become links once search
-	    can filter by theme (step 9). */}
+	{/* Breadcrumb: where this set sits. Each theme opens search filtered
+	    by that theme (with its sub-themes). */}
 	<nav aria-label="Breadcrumb" class="breadcrumb">
 		<ol>
 			<li><a href="/">Home</a></li>
-			{themePath.map((step) => <li>{step.name}</li>)}
+			{
+				themePath.map((step) => (
+					<li>
+						<a href={themeSearchPath(step.id)}>{step.name}</a>
+					</li>
+				))
+			}
 			<li aria-current="page">{set.name}</li>
 		</ol>
 	</nav>
@@ -112,6 +118,11 @@ const description = `${set.name}: set ${number} from ${set.year}${theme ? `, ${t
 						/>
 					))}
 				</ul>
+				{theme && (
+					<p class="see-all">
+						<a href={themeSearchPath(theme.id)}>See all {theme.name} sets</a>
+					</p>
+				)}
 			</section>
 		)
 	}
@@ -224,5 +235,9 @@ const description = `${set.name}: set ${number} from ${set.year}${theme ? `, ${t
 
 	.more {
 		margin-top: var(--space-8);
+	}
+	.see-all {
+		margin-top: var(--space-4);
+		font-weight: var(--weight-semibold);
 	}
 </style>

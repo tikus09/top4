@@ -22,6 +22,11 @@ export function setPath(setNum: string): string {
 	return `/sets/${encodeURIComponent(setNum)}`;
 }
 
+/** Search filtered by a theme (and its sub-themes): /search?theme=158 */
+export function themeSearchPath(themeId: number): string {
+	return `/search?theme=${themeId}`;
+}
+
 /** The set's page on Rebrickable, where our data comes from. */
 export function rebrickableSetUrl(setNum: string): string {
 	return `https://rebrickable.com/sets/${encodeURIComponent(setNum)}/`;

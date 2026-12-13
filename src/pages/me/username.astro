@@ -1,0 +1,71 @@
+---
+// /me/username: change your username. Linked from "Your account" (/me).
+// A normal form that posts back to this page (works without JavaScript).
+import Base from '../../layouts/Base.astro';
+import Button from '../../components/ui/Button.astro';
+import UsernameForm from '../../components/UsernameForm.astro';
+import { normalizeUsername } from '../../lib/username';
+import { isSameSiteForm, saveUsername } from '../../lib/username-server';
+
+const { user } = Astro.locals;
+// (No username yet? The middleware already sent them to /welcome/username.)
+if (!user || !user.username) return Astro.redirect('/login');
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const current = user.username;
+let value = current;
+let error: string | undefined;
+if (Astro.request.method === 'POST') {
+	if (!isSameSiteForm(Astro.request, Astro.url)) return new Response('Forbidden', { status: 403 });
+	const raw = (await Astro.request.formData()).get('username');
+	// Unchanged: nothing to save (and nothing written to the database).
+	if (typeof raw === 'string' && normalizeUsername(raw) === current) return Astro.redirect('/me', 303);
+	const result = await saveUsername(Astro.request.headers, raw);
+	if (result.ok) return Astro.redirect('/me?saved=username', 303);
+	value = result.username;
+	error = result.error;
+	Astro.response.status = 400;
+}
+const profile = `${Astro.url.host}/u/${current}`;
+---
+
+<Base title="Change your username" noindex>
+	<nav aria-label="Back" class="back">
+		<a href="/me"><span aria-hidden="true">←</span> Back to your account</a>
+	</nav>
+
+	<section class="panel studs" style="--card-color: var(--brick-amber)" aria-labelledby="change-heading">
+		<h1 id="change-heading">Change your username</h1>
+		<p>Your username is now <strong>{current}</strong>.</p>
+		<p class="alert" id="change-warning">
+			<strong>Heads up:</strong> your profile address changes too. Links to <strong>{profile}</strong> that you've
+			shared will stop working, and someone else could take your old username.
+		</p>
+
+		<UsernameForm value={value} error={error} submitLabel="Change username">
+			<Button slot="actions" variant="ghost" href="/me">Cancel</Button>
+		</UsernameForm>
+	</section>
+</Base>
+
+<style>
+	.back {
+		margin-bottom: var(--space-5);
+	}
+	.back a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: var(--tap-target);
+		font-weight: var(--weight-semibold);
+	}
+	h1 {
+		font-size: var(--text-2xl);
+		margin-bottom: var(--space-3);
+	}
+	.alert {
+		margin-top: var(--space-4);
+		overflow-wrap: anywhere;
+	}
+</style>

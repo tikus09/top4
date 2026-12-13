@@ -1,0 +1,174 @@
+---
+// "Add to my Top 4" on a set page. Plain HTML forms that post to /api/top4
+// (src/pages/api/top4.ts), which sends you back here with a message, so it
+// works without JavaScript.
+//
+// What it shows:
+// - logged out: a log-in link that comes back to this set page
+// - already in your Top 4: its number, "Remove from my Top 4", and a link to /me
+// - room in your Top 4: "Add to my Top 4" (it becomes the next number)
+// - Top 4 full: "Add to my Top 4" opens a choice of which set to replace
+// - set no longer in the catalogue (and not picked): it can't be added
+//
+// Every form also sends "expected": the Top 4 this page showed. If it changed
+// since (in another tab), the server saves nothing and says so.
+import { formatSetNumber } from '../lib/sets';
+import { TOP4_ERROR_MESSAGES, TOP4_SIZE, type Top4Pick } from '../lib/top4';
+
+interface Props {
+	setNum: string;
+	name: string;
+	/** True if the set has left Rebrickable's data. */
+	removed: boolean;
+	/** The visitor's Top 4, or null when nobody is logged in. */
+	picks: Top4Pick[] | null;
+}
+
+const { setNum, name, removed, picks } = Astro.props;
+const here = Astro.url.pathname; // /sets/21310-1
+const next = `${here}#top4`;
+const expected = (picks ?? []).map((pick) => pick.setNum).join(',');
+const position = picks ? picks.findIndex((pick) => pick.setNum === setNum) + 1 : 0; // 0 = not in it
+
+// Back from a save: ?top4=saved, or ?top4Error=<code>. Only known codes show
+// a message, so a link can't put its own text on the page.
+const params = Astro.url.searchParams;
+const saved = params.get('top4') === 'saved';
+const errorCode = params.get('top4Error');
+const error =
+	errorCode && Object.hasOwn(TOP4_ERROR_MESSAGES, errorCode)
+		? TOP4_ERROR_MESSAGES[errorCode as keyof typeof TOP4_ERROR_MESSAGES]
+		: undefined;
+
+/** The Top 4 with this set in slot `index` instead of what's there now. */
+const replaced = (index: number) => (picks ?? []).map((pick, i) => (i === index ? setNum : pick.setNum));
+---
+
+<section class="add-top4" id="top4" aria-labelledby="top4-box-heading">
+	<h2 id="top4-box-heading" class="visually-hidden">Your Top 4</h2>
+
+	{saved && picks && (
+		<p class="alert alert-success" role="status">
+			{position > 0 ? `Saved! This set is number ${position} in your Top 4.` : 'Removed from your Top 4.'}
+		</p>
+	)}
+	{error && <p class="alert alert-error" role="alert">{error}</p>}
+
+	{
+		!picks ? (
+			<p class="muted">
+				<a href={`/login?next=${encodeURIComponent(here)}`}>Log in</a> to add this set to your Top 4.
+			</p>
+		) : position > 0 ? (
+			<div class="state">
+				<p>
+					<strong>This set is number {position} in your Top 4.</strong>{' '}
+					<a href="/me#your-top-4">Change the order</a>
+				</p>
+				<form method="post" action="/api/top4">
+					{picks.filter((pick) => pick.setNum !== setNum).map((pick) => <input type="hidden" name="set" value={pick.setNum} />)}
+					<input type="hidden" name="expected" value={expected} />
+					<input type="hidden" name="next" value={next} />
+					<button type="submit" class="btn btn-ghost">
+						Remove from my Top 4
+					</button>
+				</form>
+			</div>
+		) : removed ? (
+			<p class="muted">This set is no longer in the catalogue, so it can’t be added to a Top 4.</p>
+		) : picks.length < TOP4_SIZE ? (
+			<form method="post" action="/api/top4">
+				{picks.map((pick) => <input type="hidden" name="set" value={pick.setNum} />)}
+				<input type="hidden" name="set" value={setNum} />
+				<input type="hidden" name="expected" value={expected} />
+				<input type="hidden" name="next" value={next} />
+				<button type="submit" class="btn btn-primary">
+					Add to my Top 4 <span class="visually-hidden">as number {picks.length + 1}</span>
+				</button>
+				<p class="muted hint">It will be number {picks.length + 1}. You can change the order on your account page.</p>
+			</form>
+		) : (
+			// Full: a native <details> (click, Enter or Space) with one small
+			// form per slot. Each sends the Top 4 with that slot replaced.
+			<details class="replace">
+				<summary class="btn btn-primary">Add to my Top 4</summary>
+				<div class="replace-panel">
+					<p>Your Top 4 is full. Which set should {name} replace?</p>
+					<ul>
+						{picks.map((pick, i) => (
+							<li>
+								<form method="post" action="/api/top4">
+									{replaced(i).map((value) => <input type="hidden" name="set" value={value} />)}
+									<input type="hidden" name="expected" value={expected} />
+									<input type="hidden" name="next" value={next} />
+									<button type="submit" class="btn btn-secondary btn-block replace-button">
+										<span class="replace-number">#{i + 1}</span>
+										<span class="replace-name">
+											Replace {pick.name} <span class="muted">({formatSetNumber(pick.setNum)})</span>
+										</span>
+									</button>
+								</form>
+							</li>
+						))}
+					</ul>
+				</div>
+			</details>
+		)
+	}
+</section>
+
+<style>
+	.add-top4 {
+		display: grid;
+		gap: var(--space-3);
+		margin-bottom: var(--space-5);
+		scroll-margin-top: var(--space-5);
+	}
+	.add-top4 p {
+		margin: 0;
+	}
+	.state {
+		display: grid;
+		gap: var(--space-2);
+	}
+	.hint {
+		margin-top: var(--space-2) !important;
+		font-size: var(--text-sm);
+	}
+
+	/* The summary looks like a button; hide the browser's triangle. */
+	.replace summary {
+		list-style: none;
+		display: inline-flex;
+		cursor: pointer;
+	}
+	.replace summary::-webkit-details-marker {
+		display: none;
+	}
+	.replace-panel {
+		display: grid;
+		gap: var(--space-3);
+		margin-top: var(--space-4);
+		padding: var(--space-4);
+		border-radius: var(--radius-md);
+		background: var(--color-surface);
+	}
+	.replace ul {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.replace-button {
+		justify-content: flex-start;
+		gap: var(--space-3);
+		text-align: left;
+	}
+	.replace-number {
+		font-weight: var(--weight-heavy);
+	}
+	.replace-name {
+		overflow-wrap: anywhere;
+	}
+</style>

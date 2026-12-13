@@ -5,6 +5,12 @@
 	import { normalizeUsername, suggestUsername, USERNAME_MAX, USERNAME_RULES, usernameProblem } from '../lib/username';
 	import PasswordField from './PasswordField.svelte';
 
+	interface Props {
+		/** Where to go after signing up. Already checked by the server (signup.astro). */
+		next?: string;
+	}
+	let { next = '/' }: Props = $props();
+
 	// Form fields. bind:value (below) keeps them in sync with the inputs.
 	let name = $state('');
 	let username = $state('');
@@ -49,7 +55,7 @@
 				return;
 			}
 			// Full page load, so the whole site sees the new session cookie.
-			window.location.href = '/';
+			window.location.href = next;
 		} catch {
 			errorMessage = 'Could not reach the server. Check your connection and try again.';
 		} finally {

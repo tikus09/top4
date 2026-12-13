@@ -3,7 +3,7 @@
 //   GET  /api/top4                         → { "picks": [ { position, setNum, name, … } ] }
 //   POST /api/top4  {"sets": ["6080-1", "21310-1"]}
 //                                          → { "picks": [...], "changed": true }
-//   POST /api/top4  (HTML form: set=6080-1&set=21310-1&next=/me)
+//   POST /api/top4  (HTML form: set=6080-1&set=21310-1&next=/me, optional expected=21310-1)
 //                                          → back to `next` (works without JavaScript)
 //
 // POST replaces the whole Top 4 with the list, in that order, as one
@@ -76,8 +76,20 @@ export const POST: APIRoute = async ({ request, url, locals, redirect }) => {
 			.getAll('set')
 			.map((value) => value.toString().trim())
 			.filter((value) => value !== '');
+		// Optional "expected": the Top 4 the page showed, as set numbers joined
+		// by commas ("" = it was empty). If it changed since (another tab),
+		// nothing is saved (error "out-of-date").
+		const expectedField = form.get('expected');
+		const expected =
+			expectedField === null
+				? undefined
+				: expectedField
+						.toString()
+						.split(',')
+						.map((value) => value.trim())
+						.filter((value) => value !== '');
 		try {
-			await saveTop4(userId, checkTop4List(list));
+			await saveTop4(userId, checkTop4List(list), expected);
 			next.searchParams.set('top4', 'saved');
 		} catch (error) {
 			if (!(error instanceof Top4Error)) console.error('Saving a Top 4 failed', error);

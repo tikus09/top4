@@ -9,6 +9,8 @@ import Button from '../../components/ui/Button.astro';
 import SetCard from '../../components/ui/SetCard.astro';
 import { getNearbySets, getSet, getThemePath } from '../../lib/catalog';
 import { formatSetNumber, isValidSetNumber, rebrickableSetUrl, setPath, themeSearchPath } from '../../lib/sets';
+import AddToTop4 from '../../components/AddToTop4.astro';
+import { getTop4 } from '../../lib/top4';
 
 const { setNum } = Astro.params;
 
@@ -19,7 +21,15 @@ if (!set) {
 	return Astro.rewrite('/404');
 }
 
-const [themePath, nearby] = await Promise.all([getThemePath(set.themeId), getNearbySets(set)]);
+// Logged in: your Top 4 too, for the "Add to my Top 4" box (about 8 rows read).
+const { user } = Astro.locals;
+const [themePath, nearby, picks] = await Promise.all([
+	getThemePath(set.themeId),
+	getNearbySets(set),
+	user ? getTop4(user.id) : Promise.resolve(null),
+]);
+// The page now shows your own Top 4: browsers and caches must not keep a copy.
+if (user) Astro.response.headers.set('Cache-Control', 'private, no-store');
 const theme = themePath.at(-1); // the set's own theme (the last step of the path)
 
 const number = formatSetNumber(set.setNum);
@@ -94,7 +104,7 @@ const description = `${set.name}: set ${number} from ${set.year}${theme ? `, ${t
 				</div>
 			</dl>
 
-			{/* Step 12 adds an "Add to my Top 4" button here. */}
+			<AddToTop4 setNum={set.setNum} name={set.name} removed={set.removedAt !== null} picks={picks} />
 			<div class="actions">
 				<Button variant="secondary" href={rebrickableSetUrl(set.setNum)} rel="external">
 					View on Rebrickable <span class="visually-hidden">(opens Rebrickable's website)</span>

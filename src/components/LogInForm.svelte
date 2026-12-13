@@ -1,8 +1,14 @@
 <script lang="ts">
 	// Log-in form. On success, Better Auth sets the session cookie,
-	// then we go to the home page.
+	// then we go to `next` (the home page, or the page that sent you here).
 	import { authClient } from '../lib/auth-client';
 	import PasswordField from './PasswordField.svelte';
+
+	interface Props {
+		/** Where to go after logging in. Already checked by the server (login.astro). */
+		next?: string;
+	}
+	let { next = '/' }: Props = $props();
 
 	let email = $state('');
 	let password = $state('');
@@ -24,7 +30,7 @@
 				errorMessage = error.message ?? 'Log-in failed. Please try again.';
 				return;
 			}
-			window.location.href = '/';
+			window.location.href = next;
 		} catch {
 			errorMessage = 'Could not reach the server. Check your connection and try again.';
 		} finally {

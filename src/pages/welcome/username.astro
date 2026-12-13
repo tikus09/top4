@@ -9,7 +9,8 @@
 import Base from '../../layouts/Base.astro';
 import UsernameForm from '../../components/UsernameForm.astro';
 import LogOutButton from '../../components/LogOutButton.svelte';
-import { isSameSiteForm, safeNextPath, saveUsername, suggestFreeUsername } from '../../lib/username-server';
+import { isSameSiteRequest } from '../../lib/request';
+import { safeNextPath, saveUsername, suggestFreeUsername } from '../../lib/username-server';
 
 const { user } = Astro.locals;
 if (!user) return Astro.redirect('/login');
@@ -24,7 +25,7 @@ if (user.username) return Astro.redirect(next);
 let value: string;
 let error: string | undefined;
 if (Astro.request.method === 'POST') {
-	if (!isSameSiteForm(Astro.request, Astro.url)) return new Response('Forbidden', { status: 403 });
+	if (!isSameSiteRequest(Astro.request, Astro.url)) return new Response('Forbidden', { status: 403 });
 	const result = await saveUsername(Astro.request.headers, (await Astro.request.formData()).get('username'));
 	// 303: after a form POST, the browser loads the next page with a normal GET.
 	if (result.ok) return Astro.redirect(next, 303);

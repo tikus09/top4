@@ -6,6 +6,7 @@ import { inArray } from 'drizzle-orm';
 import { getDb } from '../db';
 import { user } from '../db/schema';
 import { auth } from './auth';
+import { safeLocalPath } from './request';
 import { normalizeUsername, suggestionCandidates, suggestUsername, usernameProblem } from './username';
 
 /**
@@ -53,25 +54,10 @@ export async function saveUsername(headers: Headers, raw: FormDataEntryValue | n
 }
 
 /**
- * True if a form POST came from a page on our own site. Browsers say where a
- * request comes from (Sec-Fetch-Site, or the Origin header), so another
- * website can't make a visitor's browser change their username.
- * (Astro has the same check built in, but only in the production build;
- * this one also runs in the dev server.)
- */
-export function isSameSiteForm(request: Request, url: URL): boolean {
-	const site = request.headers.get('sec-fetch-site');
-	if (site) return site === 'same-origin';
-	return request.headers.get('origin') === url.origin;
-}
-
-/**
  * Where to go after choosing a username: the page the visitor was on
- * (?next=/search?q=castle), but only addresses on our own site, so a link
- * can't send people to another website ("//evil.example" or "https://…").
+ * (?next=/search?q=castle), only on our own site, and never back here.
  */
 export function safeNextPath(value: string | null | undefined, fallback = '/'): string {
-	if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback;
-	if (value.startsWith('/welcome/username')) return fallback;
-	return value;
+	const path = safeLocalPath(value, fallback);
+	return path.startsWith('/welcome/username') ? fallback : path;
 }

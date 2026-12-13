@@ -1,0 +1,181 @@
+---
+// Search page: /search?q=castle&page=2
+//
+// A plain HTML form with method="get": the browser puts the search words in
+// the address itself. So it works without JavaScript, the back button works,
+// and a search can be bookmarked or shared. The page only READS from the
+// database (see src/lib/search.ts).
+import Base from '../layouts/Base.astro';
+import Button from '../components/ui/Button.astro';
+import SetCard from '../components/ui/SetCard.astro';
+import { cleanPage, cleanQuery, MAX_QUERY_LENGTH, PAGE_SIZE, searchSets } from '../lib/search';
+import { setPath } from '../lib/sets';
+
+const query = cleanQuery(Astro.url.searchParams.get('q'));
+const page = cleanPage(Astro.url.searchParams.get('page'));
+const search = query ? await searchSets(query, page) : undefined;
+
+// Address of another results page for the same search.
+function pageHref(number: number): string {
+	const params = new URLSearchParams({ q: query });
+	if (number > 1) params.set('page', String(number));
+	return `/search?${params}`;
+}
+
+const total = search?.total ?? 0;
+const first = (page - 1) * PAGE_SIZE + 1;
+const last = first + (search?.results.length ?? 0) - 1;
+const fmt = (n: number) => n.toLocaleString('en-GB');
+
+const title = query ? `Search: ${query}` : 'Search';
+---
+
+{/* Result pages aren't listed by search engines (noindex), and the page links
+    below have rel="nofollow", so crawlers don't page through every search. */}
+<Base title={title} width="wide" noindex={query !== ''} description="Search LEGO sets by name or set number.">
+	<h1>Search</h1>
+
+	<form class="search-form" action="/search" method="get" role="search">
+		<div class="field">
+			<label class="field-label" for="search-q">Set name or number</label>
+			<div class="search-row">
+				<input
+					class="input"
+					id="search-q"
+					name="q"
+					type="search"
+					value={query}
+					maxlength={MAX_QUERY_LENGTH}
+					placeholder="For example: Millennium Falcon, or 75192"
+					autocomplete="off"
+					enterkeyhint="search"
+					aria-describedby="search-hint"
+				/>
+				<Button type="submit">Search</Button>
+			</div>
+			<p class="field-hint" id="search-hint">
+				Type a whole word or the start of one ("fal" finds Falcon). A set number like 21310 finds set 21310-1.
+			</p>
+		</div>
+	</form>
+
+	{
+		search && (
+			<section class="results" aria-labelledby="results-heading">
+				<h2 id="results-heading">
+					{total === 0
+						? `No sets found for “${query}”`
+						: `${fmt(total)} ${total === 1 ? 'set' : 'sets'} found for “${query}”`}
+				</h2>
+
+				{total === 0 && (
+					<p class="muted">
+						Check the spelling, try fewer words, or search for the set number from the box.
+					</p>
+				)}
+
+				{total > 0 && search.results.length === 0 && (
+					<p class="alert">
+						There's no page {page} for this search. <a href={pageHref(1)}>Go to the first page</a>.
+					</p>
+				)}
+
+				{search.results.length > 0 && (
+					<>
+						{search.pageCount > 1 && (
+							<p class="muted range">
+								Showing {fmt(first)}–{fmt(last)} of {fmt(total)}
+							</p>
+						)}
+						<ul class="card-grid brick-cycle">
+							{search.results.map((set, i) => (
+								<SetCard
+									setNum={set.setNum}
+									name={set.name}
+									year={set.year}
+									imgUrl={set.imgUrl}
+									href={setPath(set.setNum)}
+									eager={i < 4}
+								/>
+							))}
+						</ul>
+					</>
+				)}
+
+				{search.pageCount > 1 && search.results.length > 0 && (
+					<nav class="pager" aria-label="Result pages">
+						{page > 1 ? (
+							<a class="btn btn-secondary" href={pageHref(page - 1)} rel="prev nofollow">
+								<span aria-hidden="true">←</span> Previous
+								<span class="visually-hidden">page</span>
+							</a>
+						) : (
+							<span />
+						)}
+						<p class="pager-status">
+							Page {fmt(page)} of {fmt(search.pageCount)}
+						</p>
+						{page < search.pageCount ? (
+							<a class="btn btn-secondary" href={pageHref(page + 1)} rel="next nofollow">
+								Next <span class="visually-hidden">page</span>
+								<span aria-hidden="true">→</span>
+							</a>
+						) : (
+							<span />
+						)}
+					</nav>
+				)}
+			</section>
+		)
+	}
+</Base>
+
+<style>
+	h1 {
+		font-size: var(--text-3xl);
+	}
+
+	.search-form {
+		max-width: 40rem;
+		margin-top: var(--space-4);
+	}
+	/* Input and button side by side; the input takes the free space. */
+	.search-row {
+		display: flex;
+		gap: var(--space-2);
+	}
+	.search-row .input {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.results {
+		margin-top: var(--space-7);
+	}
+	.results h2 {
+		font-size: var(--text-xl);
+		overflow-wrap: anywhere;
+	}
+	.range {
+		margin: 0 0 var(--space-4);
+		font-size: var(--text-sm);
+	}
+
+	/* [← Previous]   Page 2 of 8   [Next →] */
+	.pager {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: var(--space-3);
+		margin-top: var(--space-6);
+	}
+	.pager > :last-child {
+		justify-self: end;
+	}
+	.pager-status {
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+		text-align: center;
+	}
+</style>

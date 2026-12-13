@@ -61,15 +61,19 @@ const SKIPPED_ROOT_THEMES = new Map([
 ]);
 
 // D1 counts a "row written" for the table row AND for each index entry it
-// touches. Local D1 doesn't report this number, so these come from the
-// indexes SQLite actually built (checked in sqlite_master, see the step 6
-// pull request). The live run prints D1's real count to compare.
+// touches. `wrangler d1 execute --local` doesn't report this number, but
+// queries through Wrangler's getPlatformProxy() do, and they matched the
+// live numbers (step 6 and step 8 pull requests). The live run prints D1's
+// real count to compare.
+//
+// Since step 8, triggers keep the search index (sets_fts, migration 0002) up
+// to date: +1 for each new set, +2 when a set's name changes.
 const WRITES = {
 	themeInsert: 1, // themes: row only (its integer id IS the row id)
 	themeUpdate: 1,
-	setInsert: 4, // sets: row + hidden index for the text primary key + 2 indexes
-	setUpdate: 4, // worst case (year or theme changed); name-only changes cost less
-	setMarkRemoved: 1, // removed_at isn't in any index
+	setInsert: 5, // sets: row + hidden index for the text primary key + 2 indexes, + 1 search index
+	setUpdate: 6, // worst case (year, theme AND name changed); most changes cost less
+	setMarkRemoved: 1, // removed_at isn't in any index (search hides removed sets in the query)
 };
 
 // Safety: refuse to apply if the CSV looks broken (for example a cut-off download).

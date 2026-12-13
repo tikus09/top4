@@ -16,14 +16,17 @@
 
 	type Pick = { setNum: string; name: string; year: number; imgUrl: string | null; removed?: boolean };
 	type Result = { setNum: string; name: string; year: number; imgUrl: string | null };
-	type SearchAnswer = { results: Result[]; total: number; page: number; pageCount: number };
+	type SearchAnswer = { results: Result[]; total: number; capped: boolean; page: number; pageCount: number };
+	type ThemeOption = { id: number; label: string };
 	type SaveAnswer = { picks?: Pick[]; error?: string };
 
 	interface Props {
 		/** Your saved Top 4, from the server, in order. */
 		initial: Pick[];
+		/** Every theme, labelled with its path ("Duplo › Castle"), for the filter. */
+		themes: ThemeOption[];
 	}
-	let { initial }: Props = $props();
+	let { initial, themes }: Props = $props();
 
 	const SIZE = 4;
 
@@ -49,6 +52,25 @@
 	let searched = $state(false);
 	let searching = $state(false);
 	let searchError = $state<string | null>(null);
+	let capped = $state(false);
+	// Is the "Filters" section open? It opens by itself when the panel opens
+	// with filters already on (so you can see them); otherwise you choose.
+	let filtersOpen = $state(false);
+
+	// Filters, the same as on /search: a theme (with its sub-themes) and years.
+	// Empty = no filter. They stay set while the panel is closed and opened again.
+	// (A number field gives a number, or null when it's emptied.)
+	let themeId = $state('');
+	let yearFrom = $state<number | null>(null);
+	let yearTo = $state<number | null>(null);
+	const isSet = (value: string | number | null) => value !== null && String(value).trim() !== '';
+	const activeFilters = $derived([themeId, yearFrom, yearTo].filter(isSet).length);
+	function clearFilters() {
+		themeId = '';
+		yearFrom = null;
+		yearTo = null;
+		document.getElementById('picker-theme')?.focus();
+	}
 
 	// Move keyboard focus to an element by id, once the page has updated.
 	async function focusId(...ids: string[]) {
@@ -99,6 +121,7 @@
 	async function openChooser(index: number) {
 		choosingFor = index;
 		message = null;
+		filtersOpen = activeFilters > 0;
 		await tick();
 		const input = document.getElementById('picker-q') as HTMLInputElement | null;
 		input?.focus();
@@ -125,15 +148,24 @@
 
 	async function search(toPage = 1) {
 		const q = query.trim();
-		if (!q) return;
+		// Words or at least one filter: "all Castle sets from 1984" needs no words.
+		if (!q && activeFilters === 0) {
+			searchError = 'Type a set name or number, or choose a filter.';
+			return;
+		}
 		searching = true;
 		searchError = null;
 		try {
-			const response = await fetch(`/api/search?${new URLSearchParams({ q, page: String(toPage) })}`);
+			const params = new URLSearchParams({ q, page: String(toPage) });
+			if (themeId) params.set('theme', themeId);
+			if (isSet(yearFrom)) params.set('from', String(yearFrom));
+			if (isSet(yearTo)) params.set('to', String(yearTo));
+			const response = await fetch(`/api/search?${params}`);
 			if (!response.ok) throw new Error(String(response.status));
 			const data = (await response.json()) as SearchAnswer;
 			results = data.results;
 			total = data.total;
+			capped = data.capped;
 			page = data.page;
 			pageCount = data.pageCount;
 			searched = true;
@@ -343,6 +375,46 @@
 					/>
 					<button type="submit" class="btn btn-primary" disabled={searching}>Search</button>
 				</div>
+
+				<!-- A native <details>: "Filters" opens and closes with a click, Enter
+				     or Space, and is folded away (saving room on phones) unless filters
+				     are on. The summary says how many filters are on. -->
+				<details class="filters" bind:open={filtersOpen}>
+					<summary>
+						Filters{#if activeFilters > 0}<span class="filter-count">({activeFilters} on)</span>{/if}
+					</summary>
+					<div class="filter-fields">
+						<div class="field">
+							<label class="field-label" for="picker-theme">Theme</label>
+							<select class="input" id="picker-theme" bind:value={themeId} aria-describedby="picker-theme-hint">
+								<option value="">All themes</option>
+								{#each themes as theme (theme.id)}
+									<option value={String(theme.id)}>{theme.label}</option>
+								{/each}
+							</select>
+							<p class="field-hint" id="picker-theme-hint">Includes its sub-themes.</p>
+						</div>
+						<fieldset class="years">
+							<legend class="field-label">Years</legend>
+							<div class="years-row">
+								<label class="year">
+									<span>From</span>
+									<input class="input" type="number" inputmode="numeric" min="1940" max="2100" step="1" placeholder="1949" bind:value={yearFrom} />
+								</label>
+								<label class="year">
+									<span>To</span>
+									<input class="input" type="number" inputmode="numeric" min="1940" max="2100" step="1" placeholder="2027" bind:value={yearTo} />
+								</label>
+							</div>
+						</fieldset>
+					</div>
+					<div class="filter-actions">
+						<button type="submit" class="btn btn-secondary" disabled={searching}>Apply filters</button>
+						{#if activeFilters > 0}
+							<button type="button" class="btn btn-ghost" onclick={clearFilters}>Clear filters</button>
+						{/if}
+					</div>
+				</details>
 			</form>
 
 			<p class="muted chooser-status" role="status">
@@ -351,7 +423,7 @@
 				{:else if searchError}
 					{searchError}
 				{:else if searched}
-					{total === 0 ? 'No sets found. Try other words or the set number.' : `${total.toLocaleString('en-GB')} ${total === 1 ? 'set' : 'sets'} found${pageCount > 1 ? `, page ${page} of ${pageCount}` : ''}.`}
+					{total === 0 ? 'No sets found. Try other words, the set number, or fewer filters.' : `${total.toLocaleString('en-GB')}${capped ? '+' : ''} ${total === 1 ? 'set' : 'sets'} found${pageCount > 1 ? `, page ${page} of ${pageCount}` : ''}.${capped ? ' Showing the newest 1,000: choose a theme or type words to see others.' : ''}`}
 				{/if}
 			</p>
 
@@ -500,6 +572,60 @@
 	.search-row .input {
 		flex: 1;
 		min-width: 0;
+	}
+	.filters {
+		margin-top: var(--space-2);
+	}
+	.filters summary {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		font-weight: var(--weight-semibold);
+		cursor: pointer;
+	}
+	.filter-count {
+		margin-left: 0.35em;
+		color: var(--brick-amber);
+	}
+	/* Phones: stacked. Wider panels: theme and years side by side. */
+	.filter-fields {
+		display: grid;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
+	}
+	@media (min-width: 40rem) {
+		.filter-fields {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+			align-items: start;
+		}
+	}
+	.years {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.years legend {
+		padding: 0;
+		margin-bottom: var(--space-1);
+	}
+	.years-row {
+		display: flex;
+		gap: var(--space-3);
+	}
+	.year {
+		display: grid;
+		flex: 1;
+		gap: var(--space-1);
+		min-width: 0;
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+	}
+	.filter-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-top: var(--space-3);
 	}
 	.chooser-status {
 		margin: 0;

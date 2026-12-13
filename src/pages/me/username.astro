@@ -41,7 +41,8 @@ const profile = `${Astro.url.host}/u/${current}`;
 		<p>Your username is now <strong>{current}</strong>.</p>
 		<p class="alert" id="change-warning">
 			<strong>Heads up:</strong> your profile address changes too. Links to <strong>{profile}</strong> that you've
-			shared will stop working, and someone else could take your old username.
+			shared will stop working (they'll show "not found"). Your old username stays reserved for you: nobody else
+			can take it, and you can switch back to it.
 		</p>
 
 		<UsernameForm value={value} error={error} submitLabel="Change username">

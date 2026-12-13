@@ -4,23 +4,27 @@
 import { APIError } from 'better-auth/api';
 import { inArray } from 'drizzle-orm';
 import { getDb } from '../db';
-import { user } from '../db/schema';
+import { retiredUsernames, user } from '../db/schema';
 import { auth } from './auth';
 import { safeLocalPath } from './request';
 import { normalizeUsername, suggestionCandidates, suggestUsername, usernameProblem } from './username';
 
 /**
  * A free username made from the display name's first name: "anna", or
- * "anna2", "anna3", … if that's taken. One query that looks up 10 names in
- * the username index (reads about 10 rows).
+ * "anna2", "anna3", … if that's taken or retired (someone's old username).
+ * Two small lookups by index, sent together (reads about 20 rows at most).
  */
 export async function suggestFreeUsername(displayName: string): Promise<string> {
 	const candidates = suggestionCandidates(suggestUsername(displayName));
-	const taken = new Set(
-		(await getDb().select({ username: user.username }).from(user).where(inArray(user.username, candidates)).all()).map(
-			(row) => row.username,
-		),
-	);
+	const db = getDb();
+	const [inUse, retired] = await db.batch([
+		db.select({ username: user.username }).from(user).where(inArray(user.username, candidates)),
+		db
+			.select({ username: retiredUsernames.username })
+			.from(retiredUsernames)
+			.where(inArray(retiredUsernames.username, candidates)),
+	]);
+	const taken = new Set([...inUse, ...retired].map((row) => row.username));
 	// All 10 taken (unlikely): add a random number instead.
 	return candidates.find((name) => !taken.has(name)) ?? `${candidates[0]}${Math.floor(100 + Math.random() * 900)}`;
 }

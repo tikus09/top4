@@ -8,6 +8,7 @@
 // every link stays visible (no hidden menu). On wider screens it's one row.
 import BrickMark from './BrickMark.astro';
 import LogOutButton from '../LogOutButton.svelte';
+import { profilePath } from '../../lib/profiles';
 
 // Main links. Add a page here and it appears in the header.
 const navItems = [
@@ -47,6 +48,38 @@ const current = (href: string) => (isCurrent(href) ? 'page' : undefined);
 						</li>
 					))
 				}
+				{/* Logged in: your own pages, in the same row as Home and Search.
+				    On wide screens they sit on the right (next to Log out). On
+				    phones the visible labels are shorter ("Profile", "Account")
+				    so the whole row fits; screen readers still hear "Your profile". */}
+				{
+					user?.username && (
+						<li class="mine-first">
+							<a
+								class="nav-link"
+								href={profilePath(user.username)}
+								aria-current={current(profilePath(user.username))}
+							>
+								<span class="label-long">Your profile</span>
+								<span class="label-short" aria-hidden="true">
+									Profile
+								</span>
+							</a>
+						</li>
+					)
+				}
+				{
+					user && (
+						<li class:list={[{ 'mine-first': !user.username }]}>
+							<a class="nav-link" href="/me" aria-current={current('/me')}>
+								<span class="label-long">Your account</span>
+								<span class="label-short" aria-hidden="true">
+									Account
+								</span>
+							</a>
+						</li>
+					)
+				}
 			</ul>
 		</nav>
 
@@ -54,16 +87,9 @@ const current = (href: string) => (isCurrent(href) ? 'page' : undefined);
 			<ul>
 				{
 					user ? (
-						<>
-							<li>
-								<a class="nav-link" href="/me" aria-current={current('/me')}>
-									Your account
-								</a>
-							</li>
-							<li>
-								<LogOutButton client:load />
-							</li>
-						</>
+						<li>
+							<LogOutButton client:load />
+						</li>
 					) : (
 						<>
 							<li>
@@ -148,6 +174,32 @@ const current = (href: string) => (isCurrent(href) ? 'page' : undefined);
 	@media (min-width: 48rem) {
 		.main-nav {
 			margin-inline-start: var(--space-4);
+		}
+		/* Wide screens: your own pages go to the right end of the row. */
+		.main-nav ul {
+			width: 100%;
+		}
+		.mine-first {
+			margin-inline-start: auto;
+		}
+	}
+
+	/* Phones: short visible labels ("Profile"), full ones for screen readers.
+	   (.label-long becomes visually hidden: still read out, takes no space.) */
+	.label-short {
+		display: none;
+	}
+	@media (max-width: 47.99rem) {
+		.label-short {
+			display: inline;
+		}
+		.label-long {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
 		}
 	}
 

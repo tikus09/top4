@@ -10,3 +10,7 @@ export * from './auth-schema';
 
 // Our own tables: themes, sets and Top 4 picks. See lego-schema.ts.
 export * from './lego-schema';
+
+// Usernames people used before changing them, so old profile links never
+// lead to someone else. See username-schema.ts.
+export * from './username-schema';

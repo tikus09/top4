@@ -1,41 +1,98 @@
 ---
-// Search page: /search?q=castle&page=2
+// Search page: /search?q=castle&theme=186&from=1984&to=1990&page=2
 //
-// A plain HTML form with method="get": the browser puts the search words in
-// the address itself. So it works without JavaScript, the back button works,
-// and a search can be bookmarked or shared. The page only READS from the
-// database (see src/lib/search.ts).
+// A plain HTML form with method="get": the browser puts the search words and
+// filters in the address itself. So it works without JavaScript, the back
+// button works, and a search can be bookmarked or shared. Every part is
+// optional: a theme or years alone list sets without typing anything.
+// The page only READS from the database (see src/lib/search.ts).
 import Base from '../layouts/Base.astro';
 import Button from '../components/ui/Button.astro';
 import SetCard from '../components/ui/SetCard.astro';
-import { cleanPage, cleanQuery, MAX_QUERY_LENGTH, PAGE_SIZE, searchSets } from '../lib/search';
+import {
+	cleanFilters,
+	cleanPage,
+	cleanQuery,
+	hasFilters,
+	MAX_QUERY_LENGTH,
+	MAX_YEAR,
+	MIN_YEAR,
+	PAGE_SIZE,
+	searchSets,
+	YEARS_ONLY_LIMIT,
+	type SearchFilters,
+} from '../lib/search';
 import { setPath } from '../lib/sets';
+import { getThemeTree } from '../lib/themes';
 
-const query = cleanQuery(Astro.url.searchParams.get('q'));
-const page = cleanPage(Astro.url.searchParams.get('page'));
-const search = query ? await searchSets(query, page) : undefined;
+const params = Astro.url.searchParams;
+const query = cleanQuery(params.get('q'));
+const page = cleanPage(params.get('page'));
+const themes = await getThemeTree();
+const { filters, unknownTheme } = cleanFilters(params, themes);
+const filtered = hasFilters(filters);
+const search = query || filtered ? await searchSets(query, filters, page) : undefined;
 
-// Address of another results page for the same search.
-function pageHref(number: number): string {
-	const params = new URLSearchParams({ q: query });
-	if (number > 1) params.set('page', String(number));
-	return `/search?${params}`;
+// Address of a search page. Only filled-in parts go in the address.
+function searchHref(parts: { q?: string; filters?: SearchFilters; page?: number }): string {
+	const next = new URLSearchParams();
+	if (parts.q) next.set('q', parts.q);
+	if (parts.filters?.theme) next.set('theme', String(parts.filters.theme.id));
+	if (parts.filters?.from !== undefined) next.set('from', String(parts.filters.from));
+	if (parts.filters?.to !== undefined) next.set('to', String(parts.filters.to));
+	if (parts.page && parts.page > 1) next.set('page', String(parts.page));
+	const text = next.toString();
+	return text ? `/search?${text}` : '/search';
 }
+const pageHref = (number: number) => searchHref({ q: query, filters, page: number });
 
-const total = search?.total ?? 0;
-const first = (page - 1) * PAGE_SIZE + 1;
-const last = first + (search?.results.length ?? 0) - 1;
+// The year filter in words. On its own (filter chip, page title):
+// "1984–1990", "1984", "1984 onwards", "up to 1990". In a sentence (heading):
+// "from 1984–1990", "from 1984", "from 1984 onwards", "up to 1990".
+const { from, to } = filters;
+const years =
+	from !== undefined && to !== undefined
+		? from === to
+			? String(from)
+			: `${from}–${to}`
+		: from !== undefined
+			? `${from} onwards`
+			: to !== undefined
+				? `up to ${to}`
+				: undefined;
+const yearsInSentence = years && (to !== undefined && from === undefined ? years : `from ${years}`);
 const fmt = (n: number) => n.toLocaleString('en-GB');
 
-const title = query ? `Search: ${query}` : 'Search';
+// "41 sets found for “castle” in Castle from 1984–1990"
+const total = search?.total ?? 0;
+const count = search?.capped ? `${fmt(total)}+ sets` : `${fmt(total)} ${total === 1 ? 'set' : 'sets'}`;
+const heading = [
+	total === 0 ? 'No sets found' : count,
+	query && `${total === 0 ? 'for' : 'found for'} “${query}”`,
+	filters.theme && `in ${filters.theme.label}`,
+	yearsInSentence,
+]
+	.filter(Boolean)
+	.join(' ');
+
+const first = (page - 1) * PAGE_SIZE + 1;
+const last = first + (search?.results.length ?? 0) - 1;
+// Browser tab: "Search: castle, Castle, 1984–1990"
+const titleParts = [query, filters.theme?.label, years].filter(Boolean);
+const title = titleParts.length > 0 ? `Search: ${titleParts.join(', ')}` : 'Search';
 ---
 
 {/* Result pages aren't listed by search engines (noindex), and the page links
     below have rel="nofollow", so crawlers don't page through every search. */}
-<Base title={title} width="wide" noindex={query !== ''} description="Search LEGO sets by name or set number.">
+<Base
+	title={title}
+	width="wide"
+	noindex={query !== '' || filtered}
+	description="Search LEGO sets by name or set number, and filter by theme and year."
+>
 	<h1>Search</h1>
 
-	<form class="search-form" action="/search" method="get" role="search">
+	<form class="search-form" action="/search" method="get" role="search" aria-label="Sets">
 		<div class="field">
 			<label class="field-label" for="search-q">Set name or number</label>
 			<div class="search-row">
@@ -54,23 +111,135 @@ const title = query ? `Search: ${query}` : 'Search';
 				<Button type="submit">Search</Button>
 			</div>
 			<p class="field-hint" id="search-hint">
-				Type a whole word or the start of one ("fal" finds Falcon). A set number like 21310 finds set 21310-1.
+				Optional. Type a whole word or the start of one ("fal" finds Falcon). A set number like 21310 finds set
+				21310-1.
 			</p>
 		</div>
+
+		{/* The filters are part of the same form, so "Search" (or Enter) sends
+		    the words and the filters together. */}
+		<fieldset class="filters">
+			<legend>Filters</legend>
+
+			<div class="field theme-field">
+				<label class="field-label" for="search-theme">Theme</label>
+				<select class="input" id="search-theme" name="theme" aria-describedby="theme-hint">
+					<option value="">All themes</option>
+					{
+						themes.options.map((option) => (
+							<option value={option.id} selected={option.id === filters.theme?.id}>
+								{option.label}
+							</option>
+						))
+					}
+				</select>
+				<p class="field-hint" id="theme-hint">Includes its sub-themes: Star Wars also shows Ultimate Collector Series.</p>
+			</div>
+
+			<fieldset class="field years" aria-describedby="years-hint">
+				<legend class="field-label">Years</legend>
+				<div class="years-row">
+					<div class="year">
+						<label for="search-from">From</label>
+						<input
+							class="input"
+							id="search-from"
+							name="from"
+							type="number"
+							inputmode="numeric"
+							min={MIN_YEAR}
+							max={MAX_YEAR}
+							step="1"
+							placeholder="1949"
+							value={filters.from}
+						/>
+					</div>
+					<div class="year">
+						<label for="search-to">To</label>
+						<input
+							class="input"
+							id="search-to"
+							name="to"
+							type="number"
+							inputmode="numeric"
+							min={MIN_YEAR}
+							max={MAX_YEAR}
+							step="1"
+							placeholder={String(new Date().getFullYear() + 1)}
+							value={filters.to}
+						/>
+					</div>
+				</div>
+				<p class="field-hint" id="years-hint">Both years are included. Leave one empty for no limit.</p>
+			</fieldset>
+
+			<div class="filter-actions">
+				<Button type="submit" variant="secondary">Apply filters</Button>
+				{filtered && <a href={searchHref({ q: query })}>Clear all filters</a>}
+			</div>
+		</fieldset>
 	</form>
+
+	{
+		unknownTheme && (
+			<p class="alert notice">That theme doesn't exist (any more), so the results aren't filtered by theme.</p>
+		)
+	}
+
+	{
+		filtered && (
+			<section class="active-filters" aria-labelledby="active-heading">
+				<h2 id="active-heading" class="visually-hidden">
+					Active filters
+				</h2>
+				<ul>
+					{filters.theme && (
+						<li>
+							<a class="chip" href={searchHref({ q: query, filters: { ...filters, theme: undefined } })}>
+								Theme: {filters.theme.label}
+								<span aria-hidden="true">✕</span>
+								<span class="visually-hidden">(remove this filter)</span>
+							</a>
+						</li>
+					)}
+					{years && (
+						<li>
+							<a
+								class="chip"
+								href={searchHref({ q: query, filters: { ...filters, from: undefined, to: undefined } })}
+							>
+								Years: {years}
+								<span aria-hidden="true">✕</span>
+								<span class="visually-hidden">(remove this filter)</span>
+							</a>
+						</li>
+					)}
+					<li>
+						<a class="clear-all" href={searchHref({ q: query })}>
+							Clear all filters
+						</a>
+					</li>
+				</ul>
+			</section>
+		)
+	}
 
 	{
 		search && (
 			<section class="results" aria-labelledby="results-heading">
-				<h2 id="results-heading">
-					{total === 0
-						? `No sets found for “${query}”`
-						: `${fmt(total)} ${total === 1 ? 'set' : 'sets'} found for “${query}”`}
-				</h2>
+				<h2 id="results-heading">{heading}</h2>
 
 				{total === 0 && (
 					<p class="muted">
-						Check the spelling, try fewer words, or search for the set number from the box.
+						{filtered
+							? 'Try a wider range of years, another theme, or fewer words.'
+							: 'Check the spelling, try fewer words, or search for the set number from the box.'}
+					</p>
+				)}
+
+				{search.capped && (
+					<p class="muted">
+						Showing the newest {fmt(YEARS_ONLY_LIMIT)}. Choose a theme or type a few words to see the others.
 					</p>
 				)}
 
@@ -84,7 +253,7 @@ const title = query ? `Search: ${query}` : 'Search';
 					<>
 						{search.pageCount > 1 && (
 							<p class="muted range">
-								Showing {fmt(first)}–{fmt(last)} of {fmt(total)}
+								Showing {fmt(first)}–{fmt(last)} of {count}
 							</p>
 						)}
 						<ul class="card-grid brick-cycle">
@@ -136,7 +305,9 @@ const title = query ? `Search: ${query}` : 'Search';
 	}
 
 	.search-form {
-		max-width: 40rem;
+		display: grid;
+		gap: var(--space-5);
+		max-width: 48rem;
 		margin-top: var(--space-4);
 	}
 	/* Input and button side by side; the input takes the free space. */
@@ -149,6 +320,101 @@ const title = query ? `Search: ${query}` : 'Search';
 		min-width: 0;
 	}
 
+	/* ---------- Filters ---------- */
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.filters {
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-4);
+		border-radius: var(--radius-md);
+		background: var(--color-surface);
+	}
+	.filters > legend {
+		float: left; /* keeps the legend inside the box, as a normal heading */
+		width: 100%;
+		font-size: var(--text-lg);
+		font-weight: var(--weight-semibold);
+	}
+	/* Phones: everything stacked. Wider screens: theme and years side by side. */
+	@media (min-width: 40rem) {
+		.filters {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+			align-items: start;
+		}
+		.filters > legend,
+		.filter-actions {
+			grid-column: 1 / -1;
+		}
+	}
+	.years legend {
+		padding: 0;
+	}
+	.years-row {
+		display: flex;
+		gap: var(--space-3);
+	}
+	.year {
+		display: grid;
+		flex: 1;
+		gap: var(--space-1);
+		min-width: 0;
+	}
+	.year label {
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+	}
+	.filter-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-5);
+	}
+	.filter-actions a,
+	.clear-all {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		font-weight: var(--weight-semibold);
+	}
+
+	.notice {
+		max-width: 48rem;
+		margin-top: var(--space-4);
+	}
+
+	/* ---------- Active filters: one removable "chip" per filter ---------- */
+	.active-filters ul {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		margin: var(--space-5) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: var(--tap-target);
+		padding: 0 var(--space-3);
+		border: 2px solid var(--color-line-strong);
+		border-radius: var(--radius-round);
+		color: var(--color-text);
+		font-weight: var(--weight-semibold);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+	.chip:hover {
+		border-color: var(--brick-amber);
+	}
+
+	/* ---------- Results ---------- */
 	.results {
 		margin-top: var(--space-7);
 	}

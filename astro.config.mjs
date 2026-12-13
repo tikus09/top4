@@ -20,8 +20,10 @@ export default defineConfig({
       // Rubik is a "variable font": one file holds every weight from 400 to 800.
       weights: ['400 800'],
       styles: ['normal'],
-      // Only the Latin characters, which keeps the file small.
-      subsets: ['latin'],
+      // Latin and Cyrillic letters (display names can be in Russian, step 13).
+      // Browsers only download the Cyrillic file when a page has Cyrillic text.
+      // Rubik has no Armenian letters: those use the system font.
+      subsets: ['latin', 'cyrillic'],
       fallbacks: ['system-ui', 'sans-serif'],
     },
   ],

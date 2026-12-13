@@ -39,5 +39,7 @@ export const authOptions = {
 
 	// Log in with email only. The plugin would also add "log in with username";
 	// switching that route off keeps one way to log in.
-	disabledPaths: ['/sign-in/username'],
+	// /is-username-available is off too: it doesn't know about retired
+	// usernames (src/lib/auth.ts), so it could call a retired name "free".
+	disabledPaths: ['/sign-in/username', '/is-username-available'],
 } satisfies BetterAuthOptions;

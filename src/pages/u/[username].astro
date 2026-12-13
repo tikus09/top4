@@ -1,0 +1,189 @@
+---
+// A public profile: /u/anna
+//
+// Shows ONLY the display name, the @username and the Top 4 (src/lib/profiles.ts
+// reads just those, never the email). Profiles are hidden from search engines
+// (noindex), as decided in phase 2.
+//
+// Unknown usernames, and old usernames someone has changed, get a friendly
+// "not found" page (status 404). Old usernames are never given to anyone
+// else (src/lib/auth.ts), so an old link can't show a stranger's profile.
+import Base from '../../layouts/Base.astro';
+import Button from '../../components/ui/Button.astro';
+import Top4Row from '../../components/ui/Top4Row.astro';
+import ShareProfile from '../../components/ShareProfile.svelte';
+import { getProfile, profilePath } from '../../lib/profiles';
+import { getTop4 } from '../../lib/top4';
+
+const profile = await getProfile(Astro.params.username);
+const viewer = Astro.locals.user;
+const isMine = Boolean(profile && viewer && viewer.id === profile.id);
+
+// Someone typed /u/Anna: send them to the one true address, /u/anna.
+if (profile && Astro.params.username !== profile.username) {
+	return Astro.redirect(profilePath(profile.username), 301);
+}
+
+const picks = profile ? await getTop4(profile.id) : [];
+const url = profile ? new URL(profilePath(profile.username), Astro.url.origin).toString() : '';
+
+if (!profile) Astro.response.status = 404;
+// Logged in, the header (and "Edit your Top 4") is personal: don't let caches keep a copy.
+if (viewer) Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+// "Anna's Top 4" (names ending in s: "Chris' Top 4").
+const possessive = (name: string) => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
+---
+
+{
+	profile ? (
+		<Base
+			title={`${possessive(profile.name)} Top 4 (@${profile.username})`}
+			width="wide"
+			noindex
+			description={`${possessive(profile.name)} four favourite sets on Top 4.`}
+		>
+			<article class="profile" aria-labelledby="profile-name">
+				<header class="profile-head">
+					<div class="avatar" aria-hidden="true">
+						{Array.from(profile.name.trim())[0]?.toUpperCase() ?? '?'}
+					</div>
+					<div class="who">
+						<h1 id="profile-name">{profile.name}</h1>
+						<p class="handle">@{profile.username}</p>
+					</div>
+				</header>
+
+				<section aria-labelledby="top4-heading">
+					<h2 id="top4-heading">{isMine ? 'Your Top 4' : `${possessive(profile.name)} Top 4`}</h2>
+					{picks.length > 0 ? (
+						<Top4Row picks={picks} label={`${possessive(profile.name)} Top 4`} eager />
+					) : (
+						<p class="muted empty">
+							{isMine ? 'You haven’t picked any sets yet.' : `${profile.name} hasn’t picked any sets yet.`}
+						</p>
+					)}
+					{isMine && (
+						<div class="actions">
+							<Button href="/me#your-top-4">{picks.length > 0 ? 'Edit your Top 4' : 'Pick your sets'}</Button>
+						</div>
+					)}
+				</section>
+
+				<section class="share-box" aria-label="Share">
+					<ShareProfile
+						client:load
+						url={url}
+						title={`${possessive(profile.name)} Top 4`}
+						label={isMine ? 'Your profile link' : 'Link to this profile'}
+					/>
+				</section>
+
+				{!viewer && (
+					<p class="muted cta">
+						Want your own? <a href="/signup">Create your Top 4</a>
+					</p>
+				)}
+			</article>
+		</Base>
+	) : (
+		<Base title="Profile not found" noindex>
+			<section class="panel studs" style="--card-color: var(--brick-amber)" aria-labelledby="nf-heading">
+				<h1 id="nf-heading">No profile here</h1>
+				<p class="muted">
+					There’s no Top 4 at this address. The link may have a typo, or the person may have changed their username.
+				</p>
+				<div class="nf-actions">
+					<Button href="/">Go to the home page</Button>
+					<Button variant="secondary" href="/search">
+						Search sets
+					</Button>
+				</div>
+			</section>
+		</Base>
+	)
+}
+
+<style>
+	.profile {
+		display: grid;
+		gap: var(--space-7);
+	}
+
+	/* ---------- Name and @username ---------- */
+	.profile-head {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		min-width: 0;
+	}
+	/* A round "brick stud" with the first letter of the name. */
+	.avatar {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 4rem;
+		height: 4rem;
+		border-radius: var(--radius-round);
+		background: var(--brick-amber);
+		box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.18);
+		color: var(--color-ink);
+		font-size: var(--text-2xl);
+		font-weight: var(--weight-heavy);
+	}
+	.who {
+		min-width: 0;
+	}
+	.who h1 {
+		margin: 0;
+		font-size: var(--text-3xl);
+		line-height: var(--leading-tight);
+		overflow-wrap: anywhere;
+	}
+	.handle {
+		margin: var(--space-1) 0 0;
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		overflow-wrap: anywhere;
+	}
+	/* Phones: a slightly smaller name, so long names fit. */
+	@media (max-width: 30rem) {
+		.avatar {
+			width: 3.25rem;
+			height: 3.25rem;
+			font-size: var(--text-xl);
+		}
+		.who h1 {
+			font-size: var(--text-2xl);
+		}
+	}
+
+	section h2 {
+		font-size: var(--text-xl);
+	}
+	.empty {
+		margin: 0;
+	}
+	.actions {
+		margin-top: var(--space-5);
+	}
+	.share-box {
+		max-width: 40rem;
+	}
+	.cta {
+		margin: 0;
+	}
+
+	/* ---------- Not found ---------- */
+	.panel h1 {
+		font-size: var(--text-2xl);
+		margin-bottom: var(--space-2);
+	}
+	.nf-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--space-5) var(--space-3);
+		margin-top: var(--space-5);
+	}
+</style>

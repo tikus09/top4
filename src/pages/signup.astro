@@ -1,10 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 import SignUpForm from '../components/SignUpForm.svelte';
+import { safeLocalPath } from '../lib/request';
+
+// Where to go after signing up (/signup?next=/sets/21310-1), only on our own site.
+const next = safeLocalPath(Astro.url.searchParams.get('next'), '/');
 
 // Already logged in? No need for this page.
 if (Astro.locals.user) {
-	return Astro.redirect('/');
+	return Astro.redirect(next);
 }
 ---
 
@@ -13,9 +17,9 @@ if (Astro.locals.user) {
 		<h1 id="signup-heading">Create your account</h1>
 		<p class="muted">Pick your four favourite sets and share them.</p>
 		{/* client:load: render the form right away, then make it interactive in the browser. */}
-		<SignUpForm client:load />
+		<SignUpForm client:load next={next} />
 	</section>
-	<p class="switch">Already have an account? <a href="/login">Log in</a></p>
+	<p class="switch">Already have an account? <a href={next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`}>Log in</a></p>
 </Base>
 
 <style>

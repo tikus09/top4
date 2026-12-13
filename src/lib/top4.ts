@@ -55,7 +55,14 @@ export async function getTop4(userId: string): Promise<Top4Pick[]> {
 }
 
 /** Why a list can't be saved: a short code, plus a message for people. */
-export type Top4ErrorCode = 'not-a-list' | 'too-many' | 'invalid-number' | 'duplicate' | 'unknown-set' | 'removed-set';
+export type Top4ErrorCode =
+	| 'not-a-list'
+	| 'too-many'
+	| 'invalid-number'
+	| 'duplicate'
+	| 'unknown-set'
+	| 'removed-set'
+	| 'out-of-date';
 
 export class Top4Error extends Error {
 	constructor(
@@ -74,6 +81,7 @@ export const TOP4_ERROR_MESSAGES: Record<Top4ErrorCode | 'failed', string> = {
 	duplicate: 'The same set can’t be in your Top 4 twice.',
 	'unknown-set': 'One of the sets doesn’t exist.',
 	'removed-set': 'One of the sets is no longer in the catalogue, so it can’t be added.',
+	'out-of-date': 'Your Top 4 changed since this page was loaded (maybe in another tab), so nothing was saved. Here it is as it is now: please try again.',
 	failed: 'Your Top 4 couldn’t be saved. Please try again.',
 };
 
@@ -102,10 +110,19 @@ export function checkTop4List(list: unknown): string[] {
  * removed, unless it's already in this user's Top 4 (they may keep a set
  * that has left Rebrickable's data while moving other picks around).
  *
- * Returns the saved Top 4, and how many picks changed (0 = same as before,
- * nothing written).
+ * `expected` (optional): the Top 4 the request was made from, e.g. the list a
+ * set page showed. If the saved Top 4 is different now (changed in another
+ * tab), nothing is saved, so a page loaded earlier can't quietly undo newer
+ * changes. The /me picker sends its whole draft instead, so it doesn't use this.
+ *
+ * Returns the saved Top 4, and whether anything changed (false = same as
+ * before, nothing written).
  */
-export async function saveTop4(userId: string, setNums: string[]): Promise<{ picks: Top4Pick[]; changed: boolean }> {
+export async function saveTop4(
+	userId: string,
+	setNums: string[],
+	expected?: string[],
+): Promise<{ picks: Top4Pick[]; changed: boolean }> {
 	const db = getDb();
 
 	// The current picks (by user id, through the primary key), and the sets
@@ -126,6 +143,11 @@ export async function saveTop4(userId: string, setNums: string[]): Promise<{ pic
 				])
 			: [await currentQuery, []];
 
+	const currentOrder = [...current].sort((a, b) => a.position - b.position).map((pick) => pick.setNum);
+	if (expected && expected.join('\n') !== currentOrder.join('\n')) {
+		throw new Top4Error('out-of-date', 'Your Top 4 changed since this page was loaded. Nothing was saved.');
+	}
+
 	const byNum = new Map(found.map((set) => [set.setNum, set]));
 	const alreadyPicked = new Set(current.map((pick) => pick.setNum));
 	for (const setNum of setNums) {
@@ -142,7 +164,6 @@ export async function saveTop4(userId: string, setNums: string[]): Promise<{ pic
 	});
 
 	// Same list in the same order as now: nothing to write.
-	const currentOrder = [...current].sort((a, b) => a.position - b.position).map((pick) => pick.setNum);
 	if (currentOrder.join('\n') === setNums.join('\n')) return { picks, changed: false };
 
 	// One batch = one transaction: all of it is saved, or none of it.
